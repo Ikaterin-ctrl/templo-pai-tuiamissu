@@ -1,0 +1,16 @@
+{
+  "name": "terreiro-importar",
+  "version": "1.0.0",
+  "description": "Migração de membros para o novo formato (uso único, feito pelo administrador)",
+  "private": true,
+  "scripts": {
+    "migrar": "node migrar-membros.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.3.0"
+  },
+  "allowScripts": {
+    "@firebase/util@1.15.3": true,
+    "protobufjs@7.6.6": true
+  }
+}

@@ -1,0 +1,126 @@
+rules_version = '2';
+
+// Regras de acesso — Templo Pai Tuiamissu
+//
+// Quem é quem (campo "role" em membros/{uid}):
+//   pai, mainha  → editam tudo e LIBERAM ACESSOS (aprovam pedidos, definem papéis)
+//   curimba      → edita Pontos Cantados e publica no Mural de Avisos
+//   limpeza      → edita a escala de Limpeza
+//   (sem papel)  → só leitura
+//   conta nova   → PENDENTE: nada é lido até o pai ou a mainha liberarem
+// "Dono do app" (quem monta o aplicativo) também aprova, SEMPRE com a permissão do pai/mainha.
+// Se quiserem que só o pai e a mainha aprovem, apague a linha de ehDonoDoApp() em aprovador().
+//
+// Importante: o documento de cada membro tem de se chamar exatamente como o uid do login
+// (membros/{uid}). Sem esse documento com aprovado:true, ninguém lê nada, mesmo com conta criada.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Funções ──────────────────────────────────────────────
+    function logado()  { return request.auth != null; }
+    function ehDonoDoApp() {
+      return logado() && request.auth.token.email == 'catarina.costa.andrade.com@gmail.com';
+    }
+    function meuDoc()  { return /databases/$(database)/documents/membros/$(request.auth.uid); }
+    function temDoc()  { return logado() && exists(meuDoc()); }
+    function papel()   { return temDoc() ? get(meuDoc()).data.get('role', null) : null; }
+
+    // pai e mainha (e o dono do app) aprovam acessos e editam tudo
+    function aprovador() { return ehDonoDoApp() || papel() in ['pai', 'mainha', 'admin']; }
+    // qualquer membro aprovado
+    function membro()    { return aprovador() || (temDoc() && get(meuDoc()).data.get('aprovado', false) == true); }
+
+    function podePontos()  { return aprovador() || papel() == 'curimba'; }
+    function podeAvisos()  { return aprovador() || papel() == 'curimba'; }
+    function podeLimpeza() { return aprovador() || papel() == 'limpeza'; }
+
+    // só mudou estes campos?
+    function soMudou(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos); }
+
+    // ── Pedidos antigos (versão anterior do cadastro): só pai/mainha leem ──
+    match /solicitacoes/{id} {
+      allow read, delete: if aprovador();
+    }
+
+    // ── Membros ──────────────────────────────────────────────
+    // Cada pessoa cria a PRÓPRIA conta e o próprio documento membros/{uid}, sempre PENDENTE e sem papel.
+    // Só pai/mainha liberam (aprovado:true) e dão papel. O pedido nunca dá acesso sozinho.
+    match /membros/{uid} {
+      allow read: if membro() || (logado() && request.auth.uid == uid);   // o pendente vê só o próprio
+      allow create: if (logado() && request.auth.uid == uid
+                        && request.resource.data.keys().hasOnly(['nome', 'email', 'funcao', 'mensagem', 'aprovado', 'role', 'criadoEm'])
+                        && request.resource.data.aprovado == false
+                        && request.resource.data.role == null
+                        && request.resource.data.nome is string  && request.resource.data.nome.size()  <= 120
+                        && request.resource.data.email is string && request.resource.data.email.size() <= 160
+                        && request.resource.data.email == request.auth.token.email)
+                    || aprovador();
+      allow update, delete: if aprovador();
+    }
+    match /perfis/{uid} {
+      allow read: if membro();
+      allow write: if aprovador();      // mudanças de perfil passam por pedido e aprovação
+    }
+
+    // ── Conteúdo do Grimório: todos leem, pai/mainha editam ──
+    match /orixas/{id}       { allow read: if membro(); allow write: if aprovador(); }
+    match /datasagradas/{id} { allow read: if membro(); allow write: if aprovador(); }
+    match /ensinamentos/{id} { allow read: if membro(); allow write: if aprovador(); }
+    match /ervas/{id}        { allow read: if membro(); allow write: if aprovador(); }
+    match /rezas/{id}        { allow read: if membro(); allow write: if aprovador(); }
+    match /eventos/{id}      { allow read: if membro(); allow write: if aprovador(); }
+
+    // ── Pontos Cantados: curimba também edita ───────────────
+    match /pontos/{id} { allow read: if membro(); allow write: if podePontos(); }
+
+    // ── Mural de avisos ─────────────────────────────────────
+    match /avisos/{id} {
+      allow read: if membro();
+      allow create: if podeAvisos() && request.resource.data.autorUid == request.auth.uid;
+      allow update, delete: if aprovador() || (podeAvisos() && resource.data.autorUid == request.auth.uid);
+    }
+
+    // ── Mensagens da casa: qualquer membro escreve e curte; autor ou pai/mainha apagam ──
+    match /comunidade/{id} {
+      allow read: if membro();
+      allow create: if membro() && request.resource.data.autorUid == request.auth.uid
+                    && request.resource.data.texto is string && request.resource.data.texto.size() <= 400
+                    && request.resource.data.keys().hasOnly(['texto', 'curtidas', 'autorUid', 'autorNome', 'autorPapel', 'criadoEm']);
+      allow update: if membro() && soMudou(['curtidas']);
+      allow delete: if aprovador() || (logado() && resource.data.autorUid == request.auth.uid);
+    }
+
+    // ── Limpeza: quem cuida edita; qualquer membro marca "feito" ──
+    match /limpeza/{id} {
+      allow read: if membro();
+      allow create, delete: if podeLimpeza();
+      allow update: if podeLimpeza() || (membro() && soMudou(['feito']));
+    }
+
+    // ── Grupos: membro entra/sai; pai/mainha criam e editam ──
+    match /grupos/{id} {
+      allow read: if membro();
+      allow create, delete: if aprovador();
+      allow update: if aprovador() || (membro() && soMudou(['membrosEmails', 'membrosUids']));
+    }
+
+    // ── Pedidos de mudança (perfil, entrar/sair de grupo) ───
+    match /pedidos_mudanca/{id} {
+      allow create: if membro() && request.resource.data.uid == request.auth.uid;
+      allow read: if aprovador() || (logado() && resource.data.uid == request.auth.uid);
+      allow update, delete: if aprovador();
+    }
+
+    // ── Notificações: cada um vê as suas ────────────────────
+    match /notificacoes/{id} {
+      allow create: if membro();
+      allow read: if aprovador() || (logado() && resource.data.uid == request.auth.uid);
+      allow update: if logado() && resource.data.uid == request.auth.uid && soMudou(['lida']);
+      allow delete: if aprovador();
+    }
+
+    // ── Todo o resto: fechado ───────────────────────────────
+    match /{outro=**} { allow read, write: if false; }
+  }
+}

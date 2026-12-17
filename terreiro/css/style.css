@@ -1945,3 +1945,52 @@ small { font-size: max(1em, .875rem); }
 .instalar-bloco[open] summary::after { content: "–"; }
 .instalar-bloco ol { margin-top: .3rem; }
 .instalar-alerta { background: var(--surface-hover); border: 1px solid var(--border); border-left: 3px solid var(--gold); border-radius: 8px; padding: .7rem .85rem; font-size: .95rem; line-height: 1.5; margin-bottom: .75rem; }
+
+/* calendário mais largo em telas grandes */
+@media (min-width: 900px) { .cal-home { max-width: 880px; padding: 1.4rem 1.75rem; } .cal-dia { min-height: 52px; } }
+
+/* ═══ Ensinamentos: estilo blog, com prévia curta ═══ */
+#lista-ensinamentos { max-width: 760px; }
+.ens-grupo { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: .6rem; overflow: hidden; }
+.ens-grupo summary { display: flex; align-items: center; gap: .75rem; min-height: 56px; padding: .6rem 1rem; cursor: pointer; font-weight: 600; font-size: 1.02rem; list-style: none; }
+.ens-grupo summary::-webkit-details-marker { display: none; }
+.ens-grupo summary::after { content: "+"; color: var(--muted); font-size: 1.3rem; }
+.ens-grupo[open] summary::after { content: "–"; }
+.ens-grupo summary > span:first-child { flex: 1; }
+.ens-qtd { font-size: .875rem; font-weight: 500; color: var(--muted); }
+.ens-cartoes { display: grid; gap: .7rem; }
+.ens-grupo .ens-cartoes { padding: .25rem .75rem .85rem; border-top: 1px solid var(--border); padding-top: .85rem; }
+.ens-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: .95rem 1.1rem; cursor: pointer; }
+.ens-card:hover, .ens-card:focus-visible { background: var(--surface-hover); }
+.ens-cat { font-size: .8125rem; font-weight: 600; color: var(--gold); letter-spacing: .02em; margin-bottom: .3rem; }
+.ens-titulo { font-size: 1.05rem; line-height: 1.3; font-weight: 600; margin: 0 0 .35rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ens-previa { font-size: .95rem; line-height: 1.5; color: var(--text-dim); margin: 0 0 .5rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ens-meta { font-size: .875rem; color: var(--muted); }
+#search-ensinamentos { flex: 1 1 40%; }
+#filtro-ensinamentos { flex: 1 1 55%; }
+
+/* ═══ Ensinamentos: categorias como quadradinhos e página de cada categoria ═══ */
+.ens-categorias { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7rem; }
+@media (min-width: 700px) { .ens-categorias { grid-template-columns: repeat(3, 1fr); } }
+.ens-categoria { display: flex; flex-direction: column; justify-content: space-between; gap: .5rem; min-height: 104px; padding: .9rem 1rem; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font: inherit; cursor: pointer; }
+.ens-categoria:hover { background: var(--surface-hover); }
+.ens-categoria b { font-size: 1.02rem; line-height: 1.3; }
+.ens-categoria span { font-size: .875rem; color: var(--muted); }
+.ens-pagina-titulo { font-size: 1.35rem; margin: 1rem 0 .15rem; }
+#lista-ensinamentos { max-width: 900px; }
+
+#search-ensinamentos { flex: 1 1 100%; width: 100%; }
+
+#page-ensinamentos .pontos-filtros { grid-template-columns: 1fr; }
+
+/* ═══ Ensinamentos: cartões em grade (como na primeira versão) ═══ */
+#lista-ensinamentos { max-width: none; }
+.ens-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.1rem; align-items: stretch; }
+.ens-card { display: flex; flex-direction: column; gap: .4rem; padding: 1.2rem 1.25rem; min-height: 200px; }
+.ens-card .ens-titulo { font-size: 1rem; line-height: 1.4; -webkit-line-clamp: 3; margin: 0; }
+.ens-card .ens-meta { order: 0; margin: 0 0 .3rem; }
+.ens-card .ens-previa { -webkit-line-clamp: 4; margin: 0; }
+.ens-grupo .ens-cartoes { padding: 0; }
+.ens-categorias { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+
+#lista-ensinamentos { display: block; }

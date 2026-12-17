@@ -219,6 +219,7 @@ function navegarPara(pageName) {
   if (pageName === "perfil") renderPerfil();
   if (pageName === "avisos") marcarAvisosLidos();
   if (pageName === "dashboard") renderHomeVoce();
+  if (pageName === "ensinamentos" && _ensCategoria) { _ensCategoria = ""; filtrarEnsinamentos(); }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1760,31 +1761,55 @@ async function loadEnsinamentos() {
   let base = [];
   try { const r = await fetch("data/ensinamentos.json"); if (r.ok) base = await r.json(); } catch (e) { console.warn("ensinamentos.json indisponível:", e); }
   _ensinamentos = [...doBanco, ...base.sort((a, b) => (b.data || "").localeCompare(a.data || ""))];
-  const cats = [...new Set(_ensinamentos.map(e => e.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const sel = document.getElementById("filtro-ensinamentos");
-  if (sel) sel.innerHTML = `<option value="">Todas as categorias</option>` + cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)} (${_ensinamentos.filter(e => e.categoria === c).length})</option>`).join("");
   filtrarEnsinamentos();
 }
 
 const fmtDataIso = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d.split("-").reverse().join("/") : "";
-function renderEnsinamentos(lista) {
+let _ensLimite = 10;
+function previaEnsinamento(e) {
+  const tit = (e.titulo || "").trim().toLowerCase();
+  const linhas = (e.conteudo || "").split(/\n+/).map(l => l.trim()).filter(l => l && l.toLowerCase() !== tit && !/^https?:\/\//.test(l));
+  const stem = tit.replace(/[….\s]+$/, "");
+  if (linhas.length > 1 && stem.length > 20 && linhas[0].toLowerCase().startsWith(stem)) linhas.shift();   // título cortado do 1º parágrafo: não repete
+  let t = linhas.join(" ").replace(/\s+/g, " ");
+  if (t.length <= 170) return t;
+  t = t.slice(0, 170); const i = t.lastIndexOf(" ");
+  return (i > 90 ? t.slice(0, i) : t).replace(/[,;:.\s]+$/, "") + "…";
+}
+function minutosLeitura(e) { return Math.max(1, Math.round((e.conteudo || "").split(/\s+/).length / 180)); }
+function renderEnsinamentos(lista, modo = "indice") {
   const el = document.getElementById("lista-ensinamentos");
   if (!el) return;
-  if (!lista.length) {
-    el.innerHTML = `<div class="empty-state"><p>Nenhum ensinamento encontrado nesta subcategoria.</p></div>`;
-    return;
+  const card = (e, comCat) => `
+    <article class="ens-card" role="button" tabindex="0" data-id="${escHtml(e.id)}" data-tipo="ensinamento">
+      <h3 class="ens-titulo">${escHtml(e.titulo)}</h3>
+      <div class="ens-meta">${escHtml([e.categoria || "Geral", e.autor, fmtDataIso(e.data)].filter(Boolean).join(" · "))}</div>
+      <p class="ens-previa">${escHtml(previaEnsinamento(e))}</p>
+    </article>`;
+  if (modo === "indice") {
+    // tela inicial: só as categorias, como quadradinhos
+    const grupos = {};
+    lista.forEach(e => (grupos[e.categoria || "Geral"] ||= []).push(e));
+    el.innerHTML = `<div class="ens-categorias">${Object.keys(grupos).sort((x, y) => x.localeCompare(y, "pt-BR")).map(c => `
+      <button class="ens-categoria" data-cat="${escHtml(c)}"><b>${escHtml(c)}</b><span>${grupos[c].length} ${grupos[c].length === 1 ? "texto" : "textos"}</span></button>`).join("")}</div>`;
+    el.querySelectorAll(".ens-categoria").forEach(b => b.addEventListener("click", () => abrirCategoriaEns(b.dataset.cat)));
+  } else if (modo === "pagina") {
+    // página de uma categoria: voltar + cartões
+    el.innerHTML = `<button class="btn btn-secondary btn-sm" id="btn-ens-voltar">← Todas as categorias</button>
+      <h2 class="ens-pagina-titulo">${escHtml(_ensCategoria)}</h2>
+      <p class="card-meta" style="margin-bottom:.75rem;">${lista.length} ${lista.length === 1 ? "texto" : "textos"}</p>
+      <div class="ens-cartoes">${lista.map(e => card(e, false)).join("")}</div>`;
+    document.getElementById("btn-ens-voltar").addEventListener("click", () => { _ensCategoria = ""; filtrarEnsinamentos(); });
+  } else {
+    if (!lista.length) { el.innerHTML = `<div class="empty-state"><p>Nenhum ensinamento encontrado.</p></div>`; return; }
+    const visiveis = lista.slice(0, _ensLimite);
+    el.innerHTML = `<div class="ens-cartoes">${visiveis.map(e => card(e, true)).join("")}</div>` +
+      (lista.length > visiveis.length ? `<button class="btn btn-secondary btn-full" id="btn-ens-mais" style="margin-top:.75rem;">Ver mais (${lista.length - visiveis.length})</button>` : "");
+    document.getElementById("btn-ens-mais")?.addEventListener("click", () => { _ensLimite += 10; renderEnsinamentos(lista, "busca"); });
   }
-  el.innerHTML = lista.map(e => `
-    <div class="card card-com-foto${e.autor === 'Pai Yolando' ? ' card-pai-yolando' : ''}" style="cursor:pointer;" data-id="${e.id}" data-tipo="ensinamento">
-      ${e.foto ? `<img src="${e.foto}" class="card-foto-thumb" alt="${e.titulo}" onerror="this.style.display='none'" />` : ""}
-      ${e.autor === 'Pai Yolando' ? `<div class="badge-pai-yolando">Pai Yolando</div>` : ""}
-      <div class="card-title">${e.titulo}</div>
-      <div class="card-meta">${[e.categoria || "Geral", e.autor, fmtDataIso(e.data)].filter(Boolean).join(" · ")}</div>
-      <p style="font-size:0.875rem;color:var(--text-dim);line-height:1.6;">${(e.conteudo||"").substring(0,120)}${(e.conteudo||"").length>120?"...":""}</p>
-    </div>
-  `).join("");
 
   el.querySelectorAll("[data-tipo='ensinamento']").forEach(card => {
+    card.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); card.click(); } });
     card.addEventListener("click", () => {
       const e = _ensinamentos.find(x => x.id === card.dataset.id); if (!e) return;
       _ensinamentoAtivo = e; lembrarUltimo("ensinamento", e.id, e.titulo);
@@ -1813,17 +1838,18 @@ function renderEnsinamentos(lista) {
   });
 }
 
+let _ensCategoria = "";
 function filtrarEnsinamentos() {
   const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const q = norm(document.getElementById("search-ensinamentos")?.value || "").trim();
-  const cat = document.getElementById("filtro-ensinamentos")?.value || "";
-  const resultado = _ensinamentos.filter(e => (!cat || e.categoria === cat) &&
-    (!q || norm(e.titulo).includes(q) || norm(e.conteudo).includes(q) || norm(e.autor).includes(q)));
   const c = document.getElementById("ensinamentos-contagem");
-  if (c) c.textContent = `${resultado.length} ${resultado.length === 1 ? "ensinamento" : "ensinamentos"}${resultado.length !== _ensinamentos.length ? " de " + _ensinamentos.length : ""}`;
-  renderEnsinamentos(resultado);
+  let resultado = _ensinamentos;
+  if (q) resultado = _ensinamentos.filter(e => norm(e.titulo).includes(q) || norm(e.conteudo).includes(q) || norm(e.autor).includes(q));
+  else if (_ensCategoria) resultado = _ensinamentos.filter(e => e.categoria === _ensCategoria);
+  if (c) c.textContent = q ? `${resultado.length} ${resultado.length === 1 ? "resultado" : "resultados"} para a busca` : (_ensCategoria ? "" : `${_ensinamentos.length} ensinamentos em ${new Set(_ensinamentos.map(e => e.categoria)).size} categorias`);
+  renderEnsinamentos(resultado, q ? "busca" : (_ensCategoria ? "pagina" : "indice"));
 }
-document.getElementById("filtro-ensinamentos")?.addEventListener("change", filtrarEnsinamentos);
+function abrirCategoriaEns(cat) { _ensCategoria = cat; _ensLimite = 1000; filtrarEnsinamentos(); window.scrollTo(0, 0); document.getElementById("main-content")?.scrollTo?.(0, 0); }
 
 // Subcategorias de Ensinamentos
 document.querySelectorAll("#ensinamentos-subcats-bar .filter-pill").forEach(pill => {
@@ -1835,7 +1861,7 @@ document.querySelectorAll("#ensinamentos-subcats-bar .filter-pill").forEach(pill
   });
 });
 
-document.getElementById("search-ensinamentos")?.addEventListener("input", filtrarEnsinamentos);
+document.getElementById("search-ensinamentos")?.addEventListener("input", () => { _ensLimite = 10; filtrarEnsinamentos(); });
 document.getElementById("btn-novo-ensinamento").addEventListener("click", () => {
   document.getElementById("modal-ensinamento-title").textContent = "Novo Ensinamento & História";
   ["ensinamento-id","ensinamento-titulo","ensinamento-conteudo","ensinamento-foto"].forEach(id => {

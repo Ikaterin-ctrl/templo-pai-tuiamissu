@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Templo Pai Tuiamissu</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="theme-color" content="#2f4a3a" />
+  <script>
+    (function() {
+      const salvo = localStorage.getItem("terreiro_tema");
+      if (salvo === "dark") document.documentElement.setAttribute("data-theme", "dark");
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+  </script>
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="login-box" role="main">
+
+      <div class="login-sigil" aria-hidden="true"><svg viewBox="0 0 56 56" fill="none"><circle cx="28" cy="28" r="22" stroke="currentColor" stroke-width="1.5"/><circle cx="28" cy="28" r="4" fill="currentColor"/></svg></div>
+
+      <h1>Templo Pai Tuiamissu</h1>
+      <p class="subtitle">Umbanda Sagrada &mdash; Acesso Restrito</p>
+
+      <div id="aviso-visita" hidden>
+        <p class="aviso-visita-titulo">O login está desativado por enquanto</p>
+        <p>Neste momento qualquer pessoa pode entrar, só para conhecer e testar o app. Depois, quando tudo estiver pronto, o acesso será só para quem estiver registrado na corrente, com e-mail e senha.</p>
+        <p>Por enquanto o app só mostra o conteúdo: não dá para publicar nem editar nada.</p>
+        <a class="btn btn-primary btn-full" id="btn-entrar-visita" href="dashboard.html">Entrar</a>
+      </div>
+
+      <div class="login-tabs" role="tablist" aria-label="Tipo de acesso">
+        <button class="login-tab active" role="tab" aria-selected="true"
+                aria-controls="tab-login" id="btn-tab-login">Entrar</button>
+        <button class="login-tab" role="tab" aria-selected="false"
+                aria-controls="tab-solicitar" id="btn-tab-solicitar">Criar conta</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-login" role="tabpanel" aria-labelledby="btn-tab-login">
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label for="email">E-mail</label>
+            <input type="email" id="email" name="email" autocomplete="email" placeholder="seu@email.com" required />
+          </div>
+          <div class="form-group">
+            <label for="password">Senha</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Sua senha" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full" id="login-btn">Entrar</button>
+          <p class="error-msg" id="login-error" role="alert" aria-live="polite"></p>
+          <p style="text-align:center; margin-top:0.75rem;">
+            <button type="button" class="btn-link-reset" id="btn-esqueci-senha">Esqueci minha senha</button>
+          </p>
+        </form>
+        <!-- Painel de recuperação de senha (oculto por padrão) -->
+        <div id="painel-reset" hidden>
+          <div class="form-group">
+            <label for="reset-email">E-mail para recuperação</label>
+            <input type="email" id="reset-email" name="reset-email" autocomplete="email" placeholder="seu@email.com" />
+          </div>
+          <button type="button" class="btn btn-secondary btn-full" id="btn-enviar-reset">Enviar link de recuperação</button>
+          <button type="button" class="btn-link-reset" id="btn-voltar-login" style="display:block; text-align:center; margin-top:0.6rem;">← Voltar ao login</button>
+          <p class="error-msg" id="reset-error" role="alert" aria-live="polite"></p>
+          <p class="success-msg" id="reset-success" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-solicitar" role="tabpanel" aria-labelledby="btn-tab-solicitar">
+        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:1.1rem; line-height:1.6;">
+          Crie sua conta com seu e-mail e uma senha. O acesso fica pendente até o pai ou a mainha liberarem.
+        </p>
+        <form id="solicitar-form" novalidate>
+          <div class="form-group">
+            <label for="sol-nome">Seu nome</label>
+            <input type="text" id="sol-nome" name="nome" autocomplete="name" placeholder="Como você é conhecido no terreiro" required />
+          </div>
+          <div class="form-group">
+            <label for="sol-email">E-mail</label>
+            <input type="email" id="sol-email" name="email" autocomplete="email" placeholder="seu@email.com" required />
+          </div>
+          <div class="form-group">
+            <label for="sol-senha">Senha</label>
+            <input type="password" id="sol-senha" name="senha" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required />
+          </div>
+          <div class="form-group">
+            <label for="sol-funcao">Função no terreiro</label>
+            <select id="sol-funcao" name="funcao">
+              <option value="">— Selecionar —</option>
+              <option>Filho de Santo</option>
+              <option>Ogã</option>
+              <option>Ekedi</option>
+              <option>Médium em desenvolvimento</option>
+              <option>Simpatizante</option>
+              <option>Outro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="sol-msg">Mensagem (opcional)</label>
+            <textarea id="sol-msg" name="mensagem" rows="2" placeholder="Apresente-se ao pai de santo..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full" id="sol-btn">Criar conta e pedir acesso</button>
+          <p class="error-msg" id="sol-error" role="alert" aria-live="polite"></p>
+          <p class="success-msg" id="sol-success" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <script type="module">
+    import { auth, db, MODO_DEMO } from "./js/firebase-config.js";
+    if (MODO_DEMO) {   // login desligado por enquanto: mostra o aviso e um botão Entrar
+      document.getElementById("aviso-visita").hidden = false;
+      document.querySelector(".login-tabs").hidden = true;
+      document.getElementById("tab-login").hidden = true;
+      document.getElementById("tab-solicitar").hidden = true;
+      document.querySelector(".subtitle").textContent = "Umbanda Sagrada";
+      document.getElementById("btn-entrar-visita").addEventListener("click", () => { try { sessionStorage.setItem("terreiro_mostrar_instalar", "1"); } catch (e) {} });
+    }
+    import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    let criandoConta = false;
+    onAuthStateChanged(auth, (user) => {
+      if (user && !criandoConta) window.location.href = "dashboard.html";
+    });
+
+    document.getElementById("btn-tab-login").addEventListener("click", () => setTab("login"));
+    document.getElementById("btn-tab-solicitar").addEventListener("click", () => setTab("solicitar"));
+
+    function setTab(name) {
+      document.querySelectorAll(".login-tab").forEach(t => {
+        t.classList.toggle("active", t.id === "btn-tab-" + name);
+        t.setAttribute("aria-selected", t.id === "btn-tab-" + name ? "true" : "false");
+      });
+      document.querySelectorAll(".tab-panel").forEach(p => {
+        p.classList.toggle("active", p.id === "tab-" + name);
+      });
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("login-btn");
+      const errorEl = document.getElementById("login-error");
+      btn.disabled = true;
+      btn.textContent = "Verificando...";
+      errorEl.textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth,
+          document.getElementById("email").value.trim(),
+          document.getElementById("password").value);
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        let msg = "E-mail ou senha incorretos.";
+        if (err.code === "auth/too-many-requests") msg = "Muitas tentativas. Tente mais tarde.";
+        if (err.code === "auth/user-disabled")     msg = "Esta conta foi desativada.";
+        errorEl.textContent = msg;
+        btn.disabled = false;
+        btn.textContent = "Entrar";
+      }
+    });
+
+    document.getElementById("solicitar-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn       = document.getElementById("sol-btn");
+      const errorEl   = document.getElementById("sol-error");
+      const successEl = document.getElementById("sol-success");
+      const nome   = document.getElementById("sol-nome").value.trim();
+      const email  = document.getElementById("sol-email").value.trim();
+      const senha  = document.getElementById("sol-senha").value;
+      const funcao = document.getElementById("sol-funcao").value;
+      const msg    = document.getElementById("sol-msg").value.trim();
+
+      errorEl.textContent = "";
+      successEl.textContent = "";
+      if (!nome || !email) { errorEl.textContent = "Preencha nome e e-mail."; return; }
+      if (senha.length < 8) { errorEl.textContent = "A senha precisa ter pelo menos 8 caracteres."; return; }
+
+      btn.disabled = true;
+      btn.textContent = "Criando conta...";
+      criandoConta = true;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, senha);
+        try { await updateProfile(cred.user, { displayName: nome }); } catch (_) {}
+        // O acesso nasce PENDENTE: só o pai ou a mainha liberam
+        await setDoc(doc(db, "membros", cred.user.uid), {
+          nome, email, funcao, mensagem: msg,
+          aprovado: false, role: null, criadoEm: serverTimestamp()
+        });
+        window.location.href = "dashboard.html";
+        return;
+      } catch (err) {
+        criandoConta = false;
+        const msgs = {
+          "auth/email-already-in-use": "Este e-mail já tem conta. Use a aba Entrar (ou “Esqueci minha senha”).",
+          "auth/invalid-email": "E-mail inválido.",
+          "auth/weak-password": "Senha fraca. Use pelo menos 8 caracteres.",
+          "auth/network-request-failed": "Sem internet. Tente novamente quando estiver conectado."
+        };
+        errorEl.textContent = msgs[err.code] || "Não foi possível criar a conta. Tente novamente.";
+      }
+      btn.disabled = false;
+      btn.textContent = "Criar conta e pedir acesso";
+    });
+
+    // ── Recuperação de senha ──
+    document.getElementById("btn-esqueci-senha").addEventListener("click", () => {
+      document.getElementById("login-form").hidden = true;
+      document.getElementById("btn-esqueci-senha").closest("p").hidden = true;
+      document.getElementById("painel-reset").hidden = false;
+      document.getElementById("reset-email").value = document.getElementById("email").value.trim();
+      document.getElementById("reset-email").focus();
+    });
+
+    document.getElementById("btn-voltar-login").addEventListener("click", () => {
+      document.getElementById("painel-reset").hidden = true;
+      document.getElementById("login-form").hidden = false;
+      document.getElementById("btn-esqueci-senha").closest("p").hidden = false;
+      document.getElementById("reset-error").textContent = "";
+      document.getElementById("reset-success").textContent = "";
+    });
+
+    document.getElementById("btn-enviar-reset").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-enviar-reset");
+      const errorEl = document.getElementById("reset-error");
+      const successEl = document.getElementById("reset-success");
+      const email = document.getElementById("reset-email").value.trim();
+      if (!email) { errorEl.textContent = "Preencha o e-mail."; return; }
+      btn.disabled = true;
+      btn.textContent = "Enviando...";
+      errorEl.textContent = "";
+      successEl.textContent = "";
+      try {
+        await sendPasswordResetEmail(auth, email);
+        successEl.textContent = "Link de recuperação enviado! Verifique sua caixa de entrada.";
+      } catch (err) {
+        errorEl.textContent = "E-mail não encontrado ou erro ao enviar.";
+      }
+      btn.disabled = false;
+      btn.textContent = "Enviar link de recuperação";
+    });
+  </script>
+</body>
+</html>

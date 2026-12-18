@@ -61,6 +61,26 @@
           <button type="button" class="btn-link-reset" id="btn-voltar-login" style="display:block; text-align:center; margin-top:0.6rem;">← Voltar ao login</button>
           <p class="error-msg" id="reset-error" role="alert" aria-live="polite"></p>
           <p class="success-msg" id="reset-success" role="status" aria-live="polite"></p>
+          <div id="reset-passo2" hidden style="margin-top:1.25rem; padding-top:1.25rem; border-top:1px solid var(--border, #ddd);">
+            <p style="font-size:.95rem; line-height:1.6; margin-bottom:.75rem;"><strong>Passo 2.</strong> No e-mail, <strong>não clique</strong> no link: aperte e segure (ou botão direito) nele, escolha <em>Copiar endereço do link</em> e cole aqui.</p>
+            <div class="form-group">
+              <label for="reset-link">Link do e-mail</label>
+              <input type="text" id="reset-link" autocomplete="off" placeholder="Cole o link aqui" />
+            </div>
+            <button type="button" class="btn btn-secondary btn-full" id="btn-reset-link">Continuar</button>
+          </div>
+          <div id="reset-passo3" hidden style="margin-top:1.25rem;">
+            <p style="font-size:.95rem; margin-bottom:.75rem;" id="reset-quem"></p>
+            <div class="form-group">
+              <label for="reset-nova">Nova senha</label>
+              <input type="password" id="reset-nova" autocomplete="new-password" placeholder="Mínimo 8 caracteres" />
+            </div>
+            <div class="form-group">
+              <label for="reset-nova2">Repita a nova senha</label>
+              <input type="password" id="reset-nova2" autocomplete="new-password" placeholder="Repita a senha" />
+            </div>
+            <button type="button" class="btn btn-primary btn-full" id="btn-reset-salvar">Salvar nova senha</button>
+          </div>
         </div>
       </div>
 
@@ -96,7 +116,7 @@
 
   <script type="module">
     import { auth, db } from "./js/firebase-config.js";
-    import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, verifyPasswordResetCode, confirmPasswordReset } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -208,6 +228,55 @@
       document.getElementById("reset-success").textContent = "";
     });
 
+    // ── Redefinir a senha dentro do app: lê o código do link do e-mail ──
+    let _codigoReset = "";
+    async function usarCodigo(cod) {
+      const errorEl = document.getElementById("reset-error"), okEl = document.getElementById("reset-success");
+      errorEl.textContent = "";
+      try {
+        const email = await verifyPasswordResetCode(auth, cod);
+        _codigoReset = cod;
+        document.getElementById("painel-reset").hidden = false; document.getElementById("login-form").hidden = true;
+        document.getElementById("btn-esqueci-senha").closest("p").hidden = true;
+        document.getElementById("reset-email").closest(".form-group").hidden = true;
+        document.getElementById("btn-enviar-reset").hidden = true;
+        document.getElementById("reset-passo2").hidden = true;
+        okEl.textContent = "";
+        document.getElementById("reset-quem").innerHTML = "Escolha a nova senha de <strong></strong>.";
+        document.getElementById("reset-quem").querySelector("strong").textContent = email;
+        document.getElementById("reset-passo3").hidden = false;
+        document.getElementById("reset-nova").focus();
+      } catch (err) {
+        errorEl.textContent = "Este link não vale mais (já foi usado ou passou de 1 hora). Peça um novo em “Enviar link de recuperação” e use só o e-mail mais recente.";
+      }
+    }
+    document.getElementById("btn-reset-link").addEventListener("click", () => {
+      const t = document.getElementById("reset-link").value.trim();
+      const m = t.match(/oobCode=([^&\s]+)/) || (/^[\w-]{20,}$/.test(t) ? [0, t] : null);
+      if (!m) { document.getElementById("reset-error").textContent = "Não achei o código nesse texto. Cole o link inteiro do e-mail."; return; }
+      usarCodigo(decodeURIComponent(m[1]));
+    });
+    document.getElementById("btn-reset-salvar").addEventListener("click", async () => {
+      const errorEl = document.getElementById("reset-error"), okEl = document.getElementById("reset-success");
+      const n1 = document.getElementById("reset-nova").value, n2 = document.getElementById("reset-nova2").value;
+      errorEl.textContent = "";
+      if (n1.length < 8) { errorEl.textContent = "A senha precisa ter pelo menos 8 caracteres."; return; }
+      if (n1 !== n2) { errorEl.textContent = "As duas senhas não são iguais."; return; }
+      const b = document.getElementById("btn-reset-salvar"); b.disabled = true; b.textContent = "Salvando...";
+      try {
+        await confirmPasswordReset(auth, _codigoReset, n1);
+        document.getElementById("reset-passo3").hidden = true;
+        okEl.textContent = "✓ Senha alterada! Agora entre com o seu e-mail e a nova senha.";
+        okEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => location.reload(), 2500);
+      } catch (err) {
+        errorEl.textContent = err.code === "auth/weak-password" ? "Essa senha é fraca. Use uma maior, com letras e números." : "Este link não vale mais. Peça um novo e tente de novo.";
+        b.disabled = false; b.textContent = "Salvar nova senha";
+      }
+    });
+    // se o link do e-mail abrir direto no app, já mostra a tela da nova senha
+    { const q = new URLSearchParams(location.search); if (q.get("mode") === "resetPassword" && q.get("oobCode")) usarCodigo(q.get("oobCode")); }
+
     document.getElementById("btn-enviar-reset").addEventListener("click", async () => {
       const btn = document.getElementById("btn-enviar-reset");
       const errorEl = document.getElementById("reset-error");
@@ -223,6 +292,7 @@
         successEl.textContent = "✓ E-mail enviado para " + email + ". Se ele não chegar em alguns minutos, olhe o spam e as promoções.";
         successEl.scrollIntoView({ behavior: "smooth", block: "center" });
         btn.textContent = "E-mail enviado ✓";
+        document.getElementById("reset-passo2").hidden = false;
         setTimeout(() => { btn.disabled = false; btn.textContent = "Reenviar link de recuperação"; }, 8000);
         return;
       } catch (err) {

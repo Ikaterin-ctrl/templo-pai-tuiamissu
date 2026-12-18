@@ -38,7 +38,7 @@
         <button class="login-tab active" role="tab" aria-selected="true"
                 aria-controls="tab-login" id="btn-tab-login">Entrar</button>
         <button class="login-tab" role="tab" aria-selected="false"
-                aria-controls="tab-solicitar" id="btn-tab-solicitar">Criar conta</button>
+                aria-controls="tab-solicitar" id="btn-tab-solicitar">Primeiro acesso</button>
       </div>
 
       <div class="tab-panel active" id="tab-login" role="tabpanel" aria-labelledby="btn-tab-login">
@@ -72,12 +72,16 @@
 
       <div class="tab-panel" id="tab-solicitar" role="tabpanel" aria-labelledby="btn-tab-solicitar">
         <p style="font-size:0.82rem; color:var(--muted); margin-bottom:1.1rem; line-height:1.6;">
-          Crie sua conta com seu e-mail e uma senha. O acesso fica pendente até o pai ou a mainha liberarem.
+          É a sua primeira vez? Digite o mesmo telefone do grupo do WhatsApp e escolha um e-mail e uma senha. Se o seu número estiver na lista da corrente, você entra na hora. Nas próximas vezes, é só usar o e-mail e a senha.
         </p>
         <form id="solicitar-form" novalidate>
           <div class="form-group">
             <label for="sol-nome">Seu nome</label>
             <input type="text" id="sol-nome" name="nome" autocomplete="name" placeholder="Como você é conhecido no terreiro" required />
+          </div>
+          <div class="form-group">
+            <label for="sol-tel">Telefone (o mesmo do WhatsApp)</label>
+            <input type="tel" id="sol-tel" name="tel" autocomplete="tel" inputmode="tel" placeholder="(11) 91234-5678" required />
           </div>
           <div class="form-group">
             <label for="sol-email">E-mail</label>
@@ -87,23 +91,7 @@
             <label for="sol-senha">Senha</label>
             <input type="password" id="sol-senha" name="senha" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required />
           </div>
-          <div class="form-group">
-            <label for="sol-funcao">Função no terreiro</label>
-            <select id="sol-funcao" name="funcao">
-              <option value="">— Selecionar —</option>
-              <option>Filho de Santo</option>
-              <option>Ogã</option>
-              <option>Ekedi</option>
-              <option>Médium em desenvolvimento</option>
-              <option>Simpatizante</option>
-              <option>Outro</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="sol-msg">Mensagem (opcional)</label>
-            <textarea id="sol-msg" name="mensagem" rows="2" placeholder="Apresente-se ao pai de santo..."></textarea>
-          </div>
-          <button type="submit" class="btn btn-primary btn-full" id="sol-btn">Criar conta e pedir acesso</button>
+          <button type="submit" class="btn btn-primary btn-full" id="sol-btn">Criar meu acesso</button>
           <p class="error-msg" id="sol-error" role="alert" aria-live="polite"></p>
           <p class="success-msg" id="sol-success" role="status" aria-live="polite"></p>
         </form>
@@ -123,8 +111,8 @@
       document.getElementById("btn-entrar-visita").addEventListener("click", () => { try { sessionStorage.setItem("terreiro_mostrar_instalar", "1"); } catch (e) {} });
     }
     import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     let criandoConta = false;
     onAuthStateChanged(auth, (user) => {
@@ -174,12 +162,14 @@
       const nome   = document.getElementById("sol-nome").value.trim();
       const email  = document.getElementById("sol-email").value.trim();
       const senha  = document.getElementById("sol-senha").value;
-      const funcao = document.getElementById("sol-funcao").value;
-      const msg    = document.getElementById("sol-msg").value.trim();
+      const tel    = document.getElementById("sol-tel").value.trim();
+      let dig = tel.replace(/\D/g, ""); if (dig.startsWith("55") && dig.length >= 12) dig = dig.slice(2);
+      const chave = dig.length >= 10 ? dig.slice(0, 2) + dig.slice(-8) : "";
 
       errorEl.textContent = "";
       successEl.textContent = "";
       if (!nome || !email) { errorEl.textContent = "Preencha nome e e-mail."; return; }
+      if (!chave) { errorEl.textContent = "Digite o telefone com DDD."; return; }
       if (senha.length < 8) { errorEl.textContent = "A senha precisa ter pelo menos 8 caracteres."; return; }
 
       btn.disabled = true;
@@ -188,11 +178,17 @@
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, senha);
         try { await updateProfile(cred.user, { displayName: nome }); } catch (_) {}
-        // O acesso nasce PENDENTE: só o pai ou a mainha liberam
-        await setDoc(doc(db, "membros", cred.user.uid), {
-          nome, email, funcao, mensagem: msg,
-          aprovado: false, role: null, criadoEm: serverTimestamp()
-        });
+        try { await sendEmailVerification(cred.user); } catch (_) {}   // confirma que o e-mail é mesmo da pessoa
+        // Número na lista da corrente e sem papel especial: entra liberado. Senão, fica pendente.
+        let convite = null;
+        try { const c = await getDoc(doc(db, "convites", chave)); if (c.exists() && c.data().usado !== true) convite = c.data(); } catch (_) {}
+        const base = { nome, email, telefone: tel, criadoEm: serverTimestamp(), role: null };
+        if (convite && !convite.papel) {
+          await setDoc(doc(db, "membros", cred.user.uid), { ...base, convite: chave, aprovado: true });
+        } else {
+          await setDoc(doc(db, "membros", cred.user.uid), { ...base, aprovado: false, ...(convite ? { convite: chave, papelSugerido: convite.papel } : {}) });
+        }
+        if (convite) { try { await updateDoc(doc(db, "convites", chave), { usado: true, usadoPor: cred.user.uid }); } catch (_) {} }
         window.location.href = "dashboard.html";
         return;
       } catch (err) {
@@ -206,7 +202,7 @@
         errorEl.textContent = msgs[err.code] || "Não foi possível criar a conta. Tente novamente.";
       }
       btn.disabled = false;
-      btn.textContent = "Criar conta e pedir acesso";
+      btn.textContent = "Criar meu acesso";
     });
 
     // ── Recuperação de senha ──
@@ -238,9 +234,9 @@
       successEl.textContent = "";
       try {
         await sendPasswordResetEmail(auth, email);
-        successEl.textContent = "Link de recuperação enviado! Verifique sua caixa de entrada.";
+        successEl.textContent = "Se este e-mail tiver conta, enviamos o link. Confira a caixa de entrada e o spam.";
       } catch (err) {
-        errorEl.textContent = "E-mail não encontrado ou erro ao enviar.";
+        errorEl.textContent = "Não foi possível enviar agora. Confira a internet e tente de novo.";
       }
       btn.disabled = false;
       btn.textContent = "Enviar link de recuperação";

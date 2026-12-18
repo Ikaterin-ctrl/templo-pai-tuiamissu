@@ -5,7 +5,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 
 // VERSÃO DE VISITA: enquanto for true, o app abre direto, sem login, só leitura, com dados de exemplo.
 // Para voltar ao login e aos dados reais, troque para false.
-export const MODO_DEMO = true;
+export const MODO_DEMO = false;
 
 export const ADMIN_EMAIL = "catarina.costa.andrade.com@gmail.com";
 
@@ -18,8 +18,13 @@ const firebaseConfig = {
   appId: "1:1032761780652:web:0e9eb6b228bf29a368f209"
 };
 
-const app = initializeApp(firebaseConfig);
+// Chave pública do Web Push (Firebase Console > Configurações do projeto > Cloud Messaging > Certificados push da Web).
+// Enquanto estiver vazia, o botão de notificação no celular explica que ainda não foi configurado.
+export const VAPID_KEY = "";
+
+export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+auth.languageCode = "pt-BR";   // e-mails de confirmação e de recuperação de senha em português
 // Guarda os dados no aparelho: depois do primeiro acesso, tudo abre sem internet
 export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })

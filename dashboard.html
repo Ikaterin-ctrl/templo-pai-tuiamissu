@@ -79,6 +79,9 @@
       <button class="nav-item" data-page="perfil">
         <svg class="nav-icon" aria-hidden="true"><use href="#ico-user"/></svg>Meu perfil
       </button>
+      <button class="nav-item" id="nav-gestao" hidden>
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-group"/></svg>Gestão
+      </button>
       <button class="nav-item" data-page="avisos">
         <svg class="nav-icon" aria-hidden="true"><use href="#ico-note"/></svg>Mural de Avisos
       </button>
@@ -594,6 +597,7 @@
     <div class="form-group"><label for="aviso-texto">Mensagem</label>
       <textarea id="aviso-texto" rows="4" placeholder="O que a casa precisa saber..."></textarea></div>
     <div class="form-group"><label><input type="checkbox" id="aviso-fixado" /> Fixar no topo do mural</label></div>
+    <div class="form-group"><label><input type="checkbox" id="aviso-notificar" /> Enviar notificação para todos</label></div>
     <div class="modal-footer">
       <button class="btn btn-secondary" id="btn-cancelar-aviso">Cancelar</button>
       <button class="btn btn-primary" id="btn-salvar-aviso">Publicar</button>
@@ -796,6 +800,36 @@
 </div>
 
 <!-- Modal: Como instalar no celular -->
+<!-- Primeiro acesso guiado -->
+<div class="modal-overlay" id="modal-boasvindas" role="dialog" aria-modal="true" aria-labelledby="bv-titulo">
+  <div class="modal">
+    <p class="bv-passos" id="bv-passos" aria-live="polite">Passo 1 de 3</p>
+    <div class="bv-passo" data-passo="1">
+      <h2 id="bv-titulo">Bem-vindo(a) ao Templo Pai Tuiamissu</h2>
+      <p class="instalar-intro">Vamos arrumar três coisinhas rápidas para você começar. Dá para mudar tudo depois em Meu perfil.</p>
+      <div class="form-group"><label for="bv-nome">Como você é chamado(a) na casa?</label><input type="text" id="bv-nome" autocomplete="name" /></div>
+      <div class="form-group"><label for="bv-grupo">Seu grupo de limpeza</label>
+        <select id="bv-grupo"><option value="">Ainda não sei</option></select>
+        <p class="card-meta" style="margin-top:.4rem;">Se não souber, pergunte na próxima gira. Com o grupo escolhido, o app mostra quando é a sua vez.</p></div>
+    </div>
+    <div class="bv-passo" data-passo="2" hidden>
+      <h2>Avisos no celular</h2>
+      <p class="instalar-intro">Ative para receber um aviso no celular quando a casa publicar algo importante.</p>
+      <button class="btn btn-primary btn-full" id="bv-ativar-push" type="button">Ativar avisos no celular</button>
+      <p class="card-meta" id="bv-push-msg" role="status" style="margin-top:.6rem;"></p>
+    </div>
+    <div class="bv-passo" data-passo="3" hidden>
+      <h2>Pronto!</h2>
+      <p class="instalar-intro">Quer ter o app na tela inicial do celular, como um aplicativo? É opcional e não precisa de loja. Mostramos como em seguida.</p>
+      <p class="instalar-intro">Para começar, dê uma olhada nos <b>Pontos</b>: toque na estrela de um ponto para guardá-lo na sua pasta.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="bv-pular" type="button">Pular</button>
+      <button class="btn btn-primary" id="bv-proximo" type="button">Continuar</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-instalar" role="dialog" aria-modal="true" aria-labelledby="instalar-titulo">
   <div class="modal">
     <h2 id="instalar-titulo">Como você quer usar o app?</h2>
@@ -980,6 +1014,9 @@
   </div>
   <!-- Menu popup do "Mais" -->
   <div id="bottom-mais-menu" class="bottom-mais-popup" hidden role="menu" aria-label="Mais opções">
+    <button class="bottom-mais-item" id="bmais-gestao" role="menuitem" hidden>
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-group"/></svg> Gestão
+    </button>
     <button class="bottom-mais-item" data-bpage="perfil" role="menuitem">
       <svg class="nav-icon" aria-hidden="true"><use href="#ico-user"/></svg> Meu perfil
     </button>

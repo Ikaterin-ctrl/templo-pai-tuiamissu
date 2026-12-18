@@ -34,13 +34,16 @@
     </div>
   </section>
 
-  <!-- Painel Especial da Mainha: Central de Aprovações Rápidas (1 Clique) -->
-  <div class="special-role-panel" id="panel-mainha-aprovacoes" style="display:none; border-color:var(--gold); margin-bottom:1.5rem;">
-    <div class="special-role-badge">Central da Mainha — Aprovações Rápidas</div>
-    <h3 class="perfil-spec-heading">Pedidos de Alteração dos Filhos</h3>
-    <p class="perfil-spec-lead">
-      Aqui você aprova ou recusa com apenas 1 clique qualquer alteração de dados, funções ou entrada em grupos solicitada pelos filhos de santo.
-    </p>
+  <nav class="perfil-atalhos" aria-label="Ir para">
+    <a href="#minha-conta">Minha conta</a><a href="#meus-dados">Meus dados</a><a href="#meus-grupos">Grupos</a><a href="#notificacoes">Avisos pessoais</a>
+  </nav>
+
+  <!-- Central de aprovações (pai, mainha, giuliana e direção do app) -->
+  <div class="special-role-panel central-aprovacoes" id="panel-mainha-aprovacoes" style="display:none;">
+    <div class="central-topo">
+      <h3 class="perfil-spec-heading">Para aprovar <span class="central-contagem" id="central-contagem" hidden>0</span></h3>
+    </div>
+    <a class="central-acessos" id="central-acessos" href="admin.html" hidden></a>
     <div id="lista-pedidos-mainha" aria-live="polite">
       <p class="perfil-hint">Carregando pedidos...</p>
     </div>
@@ -57,18 +60,44 @@
   <!-- Status de Solicitação Pendente -->
   <div id="banner-pedido-pendente" class="perfil-banner-pendente" style="display:none;">
     <div class="perfil-banner-pendente-header">
-      <span aria-hidden="true">⏳</span> <span>Pedido Enviado para a Mainha!</span>
+      <span aria-hidden="true">⏳</span> <span>Pedido enviado!</span>
     </div>
     <p id="desc-pedido-pendente" class="perfil-hint" style="margin-bottom:0;">
-      Sua solicitação de alteração está aguardando a bênção e autorização da Mainha. Assim que ela aprovar, seu perfil será atualizado.
+      Estamos aguardando a autorização.
     </p>
   </div>
 
+  <!-- Minha conta: nome, telefone, e-mail e senha (a pessoa mesma troca) -->
+  <details class="card perfil-acordeon" id="minha-conta" open style="margin-bottom:1.25rem;">
+    <summary class="perfil-card-title">Minha conta</summary>
+    <p class="perfil-hint">Aqui você troca seu nome, telefone, e-mail e senha. Para mudar o e-mail ou a senha, confirme a senha atual.</p>
+
+    <div class="form-group"><label for="c-nome">Nome</label><input type="text" id="c-nome" autocomplete="name" /></div>
+    <div class="form-group"><label for="c-tel">Telefone</label><input type="tel" id="c-tel" autocomplete="tel" inputmode="tel" placeholder="(11) 91234-5678" /></div>
+    <button class="btn btn-secondary" id="btn-salvar-conta">Salvar nome e telefone</button>
+    <p class="error-msg" id="conta-erro" aria-live="polite"></p>
+    <p class="success-msg" id="conta-ok" aria-live="polite"></p>
+
+    <hr style="border:0;border-top:1px solid var(--border);margin:1.25rem 0;" />
+    <div class="form-group"><label for="c-senha-atual">Senha atual</label><input type="password" id="c-senha-atual" autocomplete="current-password" /></div>
+    <div class="form-group"><label for="c-email">Novo e-mail</label><input type="email" id="c-email" autocomplete="email" placeholder="novo@email.com" /></div>
+    <button class="btn btn-secondary" id="btn-alterar-email">Mudar e-mail</button>
+    <p class="perfil-hint" style="margin-top:.4rem;">Enviamos um link de confirmação para o novo e-mail. O e-mail só muda depois que você clicar nele.</p>
+
+    <div class="form-group" style="margin-top:1rem;"><label for="p-senha-nova">Nova senha</label>
+      <input type="password" id="p-senha-nova" placeholder="Mínimo 8 caracteres" autocomplete="new-password" /></div>
+    <div class="form-group"><label for="p-senha-conf">Repetir a nova senha</label>
+      <input type="password" id="p-senha-conf" placeholder="Repetir nova senha" autocomplete="new-password" /></div>
+    <button class="btn btn-secondary" id="btn-alterar-senha">Mudar senha</button>
+    <p class="error-msg" id="senha-erro" aria-live="polite"></p>
+    <p class="success-msg" id="senha-ok" aria-live="polite"></p>
+  </details>
+
   <!-- Dados Pessoais & Espirituais -->
-  <div class="card" style="margin-bottom:1.25rem;">
-    <div class="card-title perfil-card-title">Meus Dados no Terreiro</div>
+  <details class="card perfil-acordeon" id="meus-dados" style="margin-bottom:1.25rem;">
+    <summary class="perfil-card-title">Meus Dados no Terreiro</summary>
     <p class="perfil-hint">
-      Preencha seus dados. Para manter a ordem da casa, alterações são enviadas diretamente para a aprovação da <strong>Mainha</strong>.
+      Preencha seus dados. Para manter a ordem da casa, alterações são enviadas diretamente para a aprovação da <strong>a direção da casa</strong>.
     </p>
 
     <div class="form-group">
@@ -105,57 +134,43 @@
     </div>
 
     <button class="btn btn-primary" id="btn-salvar-perfil" style="margin-top:0.75rem;">
-      Enviar Pedido de Atualização para a Mainha
+      Enviar pedido de atualização
     </button>
     <p class="success-msg" id="perfil-ok" aria-live="polite"></p>
-  </div>
+  </details>
 
   <!-- Grupos do Terreiro -->
-  <div class="card" style="margin-bottom:1.25rem;">
-    <div class="card-title perfil-card-title">Grupos da Casa</div>
+  <details class="card perfil-acordeon" id="meus-grupos" style="margin-bottom:1.25rem;">
+    <summary class="perfil-card-title">Grupos da Casa</summary>
     <p class="perfil-hint">
-      Escolha os grupos dos quais deseja participar. O pedido é enviado para confirmação da <strong>Mainha</strong> com 1 clique.
+      Escolha os grupos dos quais deseja participar. O pedido é enviado para confirmação da <strong>a direção da casa</strong> com 1 clique.
     </p>
     <div id="lista-grupos-perfil" aria-live="polite">
       <p class="perfil-hint">Carregando grupos...</p>
     </div>
-  </div>
+  </details>
 
-  <!-- Alterar Senha -->
-  <div class="card" style="margin-bottom:1.25rem;">
-    <div class="card-title perfil-card-title">Segurança &amp; Senha</div>
-    <div class="form-group">
-      <label for="p-senha-nova">Nova Senha</label>
-      <input type="password" id="p-senha-nova" placeholder="Mínimo 8 caracteres" autocomplete="new-password" />
-    </div>
-    <div class="form-group">
-      <label for="p-senha-conf">Confirmar Nova Senha</label>
-      <input type="password" id="p-senha-conf" placeholder="Repetir nova senha" autocomplete="new-password" />
-    </div>
-    <button class="btn btn-secondary" id="btn-alterar-senha">Alterar Senha</button>
-    <p class="error-msg" id="senha-erro" aria-live="polite"></p>
-    <p class="success-msg" id="senha-ok" aria-live="polite"></p>
-  </div>
 
-  <!-- Notificações -->
   <div class="card" id="notificacoes">
-    <div class="card-title perfil-card-title">Minhas Notificações</div>
+    <div class="card-title perfil-card-title">Avisos para mim</div>
     <div id="lista-notif" aria-live="polite">
       <p class="perfil-hint">Carregando...</p>
     </div>
   </div>
 
+  <button class="btn btn-danger perfil-sair" id="btn-sair" type="button">Sair da conta</button>
+
 </div>
 
 <script type="module">
   import { auth, db, ADMIN_EMAIL } from "./js/firebase-config.js";
-  import { onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { onAuthStateChanged, signOut, updatePassword, updateProfile, reauthenticateWithCredential, EmailAuthProvider, verifyBeforeUpdateEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import {
     collection, doc, getDoc, setDoc, getDocs, addDoc, deleteDoc,
     query, where, orderBy, updateDoc, serverTimestamp
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  const ROLE_LABELS = { pai: "Pai da casa", mainha: "Mainha", admin: "Direção / Mainha", curimba: "Curimba / Atabaque", limpeza: "Zeladoria / Limpeza" };
+  const ROLE_LABELS = { pai: "Pai da casa", mainha: "Mãe pequena", giuliana: "Giuliana", admin: "Direção do app", curimba: "Curimba", limpeza: "Limpeza" };
 
   let _currentUser = null;
   let _userRole = null;
@@ -167,6 +182,7 @@
     if (!user) { window.location.href = "index.html"; return; }
     _currentUser = user;
     document.getElementById("perfil-email").textContent = user.email;
+    carregarConta(user);
 
     _isMainha = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
     if (_isMainha) _userRole = "admin";
@@ -177,7 +193,7 @@
       if (!memSnap.empty) {
         const memData = memSnap.docs[0].data();
         if (memData.role) _userRole = memData.role;
-        if (["pai", "mainha"].includes(memData.role)) _isMainha = true;
+        if (["pai", "mainha", "giuliana"].includes(memData.role)) _isMainha = true;
       }
     } catch (e) { /* silencioso */ }
 
@@ -186,7 +202,7 @@
     if (_userRole && ROLE_LABELS[_userRole]) {
       labelEl.textContent = ROLE_LABELS[_userRole];
     } else if (_isMainha) {
-      labelEl.textContent = "Direção / Mainha";
+      labelEl.textContent = "Direção do app";
     }
 
     // 2. Carregar Perfil Salvo
@@ -249,9 +265,12 @@
     const email = (user.email || "").toLowerCase();
     const nome = (document.getElementById("p-nome")?.value || "").toLowerCase();
 
-    _isMainha = role === "admin" || email === ADMIN_EMAIL.toLowerCase() || nome.includes("mainha") || nome.includes("catarina");
-    const isBe = role === "limpeza" || nome.includes("be") || nome.includes("bê") || email.includes("limpeza");
-    const isBiel = role === "curimba" || nome.includes("biel") || nome.includes("gabriel") || email.includes("curimba");
+    // Quem vê qual painel depende só do papel dado no painel admin (nunca do nome digitado)
+    _isMainha = ["admin", "pai", "mainha", "giuliana"].includes(role) || email === ADMIN_EMAIL.toLowerCase();
+    const isBe = role === "limpeza";
+    const isBiel = role === "curimba";
+    const primeiro = (document.getElementById("c-nome")?.value || document.getElementById("p-nome")?.value || "").trim().split(/\s+/)[0];
+    const ic = document.getElementById("avatar-icon"); if (ic) ic.textContent = (primeiro || user.email || "?").charAt(0).toUpperCase();
 
     // Central da Mainha com lista de pedidos de 1 clique
     const mainhaPanel = document.getElementById("panel-mainha-aprovacoes");
@@ -276,57 +295,32 @@
 
     panel.style.display = "block";
 
+    const acao = (titulo, sub, href) => `<a class="special-action-btn" href="${href}"><span class="sab-texto"><strong>${titulo}</strong><small>${sub}</small></span><span class="sab-seta" aria-hidden="true">›</span></a>`;
+    desc.textContent = "";
     if (_isMainha) {
-      document.getElementById("avatar-icon").textContent = "";
-      badge.textContent = "Direção Espiritual — Painel da Mainha";
-      title.textContent = "Bênção, Mainha! Gestão do Terreiro";
-      desc.textContent = "Acesso exclusivo e simplificado para administrar a corrente e todas as giras e trabalhos da casa.";
-      actionsGrid.innerHTML = `
-        <button class="special-action-btn" onclick="window.location.href='admin.html'">
-          <span>Administração &amp; Membros</span>
-        </button>
-        <button class="special-action-btn" onclick="window.location.href='dashboard.html#calendario'">
-          <span>Criar Nova Gira / Festa</span>
-        </button>
-        <button class="special-action-btn" onclick="window.location.href='dashboard.html#ensinamentos'">
-          <span>Publicar Ensinamento Sagrado</span>
-        </button>
-        <button class="special-action-btn" onclick="window.location.href='dashboard.html#limpeza'">
-          <span>Revisar Escalas de Limpeza</span>
-        </button>
-      `;
+      badge.textContent = ROLE_LABELS[role] || "Direção do app";
+      title.textContent = "Gestão do Terreiro";
+      actionsGrid.innerHTML =
+        acao("Administração e membros", "Aprovar acessos, papéis e números da corrente", "admin.html") +
+        acao("Adicionar nova gira", "Marcar no calendário", "dashboard.html#nova-gira") +
+        acao("Publicar ensinamento", "Escrever um texto novo", "dashboard.html#novo-ensinamento") +
+        acao("Adicionar ponto", "Curimba: novo ponto cantado", "dashboard.html#novo-ponto") +
+        acao("Nova tarefa de limpeza", "Escala e grupos", "dashboard.html#nova-limpeza") +
+        acao("Publicar aviso", "Mural de avisos", "dashboard.html#novo-aviso");
     } else if (isBe) {
-      document.getElementById("avatar-icon").textContent = "";
-      badge.textContent = "Zeladoria da Casa — Painel da Bê";
-      title.textContent = "Axé, Bê! Gestão da Limpeza &amp; Firmeza da Casa";
-      desc.textContent = "Comando rápido para organizar escalas de limpeza, mutirões e conferir as tarefas da corrente.";
-      actionsGrid.innerHTML = `
-        <button class="special-action-btn" onclick="window.location.href='dashboard.html#limpeza'">
-          <span>Criar Nova Tarefa / Escala</span>
-        </button>
-        <button class="special-action-btn" onclick="window.location.href='dashboard.html#limpeza'">
-          <span>Ver Escalas da Semana</span>
-        </button>
-        <button class="special-action-btn" onclick="window.location.href='dashboard.html#ervas'">
-          <span>Ver Ervas de Limpeza</span>
-        </button>
-      `;
+      badge.textContent = "Limpeza";
+      title.textContent = "Gestão da limpeza";
+      actionsGrid.innerHTML =
+        acao("Nova tarefa de limpeza", "Criar escala ou mutirão", "dashboard.html#nova-limpeza") +
+        acao("Ver escala da semana", "Quem limpa em cada dia", "dashboard.html#limpeza") +
+        acao("Publicar aviso", "Mural de avisos", "dashboard.html#novo-aviso");
     } else if (isBiel) {
-      document.getElementById("avatar-icon").textContent = "";
-      badge.textContent = "Toque Sagrado — Painel do Biel (Curimba)";
-      title.textContent = "Salve o Atabaque, Biel! Gestão da Curimba";
-      desc.textContent = "Acesso prioritário para cadastrar novos pontos cantados, gerenciar letras e repertório das giras.";
-      actionsGrid.innerHTML = `
-        <button class="special-action-btn" onclick="window.location.href='dashboard.html#pontos'">
-          <span>Adicionar Novo Ponto</span>
-        </button>
-        <button class="special-action-btn" onclick="window.location.href='dashboard.html#pontos'">
-          <span>Pontos Favoritos</span>
-        </button>
-        <button class="special-action-btn" onclick="window.location.href='dashboard.html#orixas'">
-          <span>Pontos por Orixá</span>
-        </button>
-      `;
+      badge.textContent = "Curimba";
+      title.textContent = "Gestão da curimba";
+      actionsGrid.innerHTML =
+        acao("Adicionar ponto", "Novo ponto cantado", "dashboard.html#novo-ponto") +
+        acao("Ver todos os pontos", "Letras e repertório", "dashboard.html#pontos") +
+        acao("Publicar aviso", "Mural de avisos", "dashboard.html#novo-aviso");
     }
   }
 
@@ -352,6 +346,11 @@
   // Carregar Pedidos na Central da Mainha (Super Fácil: Aprovar / Recusar em 1 Clique)
   async function loadPedidosMainha() {
     const el = document.getElementById("lista-pedidos-mainha");
+    try {   // pessoas com conta nova esperando liberação
+      const pend = await getDocs(query(collection(db, "membros"), where("aprovado", "==", false)));
+      const lk = document.getElementById("central-acessos");
+      if (!pend.empty) { lk.textContent = pend.size + (pend.size === 1 ? " pessoa espera" : " pessoas esperam") + " liberação de acesso. Abrir"; lk.hidden = false; }
+    } catch (e) { /* sem permissão ou sem internet */ }
     try {
       const snap = await getDocs(query(
         collection(db, "pedidos_mudanca"),
@@ -359,39 +358,29 @@
         orderBy("criadoEm", "desc")
       ));
 
+      const cont = document.getElementById("central-contagem");
+      cont.textContent = snap.size; cont.hidden = snap.empty;
       if (snap.empty) {
-        el.innerHTML = `<p style="color:var(--muted); font-size:0.85rem; padding:0.5rem 0;">Nenhum pedido de alteração pendente no momento. Tudo em paz!</p>`;
+        el.innerHTML = `<p class="central-vazio">Nada esperando. Tudo em dia.</p>`;
         return;
       }
 
+      const esc = (x) => String(x ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
       el.innerHTML = snap.docs.map(d => {
         const p = d.data();
-        let resumo = "";
-        if (p.tipo === "perfil") {
-          resumo = `<strong>Novo Nome:</strong> ${p.dados.nome || '—'} · <strong>Função:</strong> ${p.dados.funcao || '—'}`;
-        } else if (p.tipo === "entrar_grupo") {
-          resumo = `Pediu para <strong>Entrar no Grupo:</strong> ${p.grupoNome}`;
-        } else if (p.tipo === "sair_grupo") {
-          resumo = `Pediu para <strong>Sair do Grupo:</strong> ${p.grupoNome}`;
-        }
-
+        let oque = "";
+        if (p.tipo === "perfil") oque = `Quer atualizar o perfil: nome <strong>${esc(p.dados.nome || "—")}</strong>, função <strong>${esc(p.dados.funcao || "—")}</strong>`;
+        else if (p.tipo === "entrar_grupo") oque = `Quer <strong>entrar no grupo</strong> ${esc(p.grupoNome)}`;
+        else if (p.tipo === "sair_grupo") oque = `Quer <strong>sair do grupo</strong> ${esc(p.grupoNome)}`;
         return `
-          <div style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:0.85rem 1rem; margin-bottom:0.6rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
-            <div style="flex:1; min-width:240px;">
-              <div style="font-weight:700; color:var(--text); font-size:0.9rem;">${p.userName || p.userEmail}</div>
-              <div style="font-size:0.78rem; color:var(--muted); margin-bottom:0.25rem;">${p.userEmail}</div>
-              <div style="font-size:0.82rem; color:var(--gold);">${resumo}</div>
+          <div class="pedido-card">
+            <div class="pedido-quem"><strong>${esc(p.userName || p.userEmail)}</strong><small>${esc(p.userEmail)}</small></div>
+            <p class="pedido-oque">${oque}</p>
+            <div class="pedido-botoes">
+              <button class="btn btn-success" data-aprovar-pedido="${d.id}">Aprovar</button>
+              <button class="btn btn-secondary" data-recusar-pedido="${d.id}">Recusar</button>
             </div>
-            <div style="display:flex; gap:0.5rem; align-items:center;">
-              <button class="btn btn-success" style="font-size:0.78rem; padding:0.4rem 0.8rem;" data-aprovar-pedido="${d.id}">
-                ✓ Aprovar
-              </button>
-              <button class="btn btn-danger" style="font-size:0.78rem; padding:0.4rem 0.8rem;" data-recusar-pedido="${d.id}">
-                ✕ Recusar
-              </button>
-            </div>
-          </div>
-        `;
+          </div>`;
       }).join("");
 
       // Handler 1-Clique: Aprovar Pedido
@@ -445,7 +434,7 @@
           // Cria notificação para o usuário
           await addDoc(collection(db, "notificacoes"), {
             uid: p.uid,
-            texto: `A Mainha abençoou e APROVOU sua solicitação de ${p.tipo === 'perfil' ? 'atualização de dados' : (p.tipo === 'entrar_grupo' ? 'entrada no grupo ' + p.grupoNome : 'saída do grupo ' + p.grupoNome)}!`,
+            texto: `A direção da casa aprovou sua solicitação de ${p.tipo === 'perfil' ? 'atualização de dados' : (p.tipo === 'entrar_grupo' ? 'entrada no grupo ' + p.grupoNome : 'saída do grupo ' + p.grupoNome)}!`,
             lida: false,
             criadoEm: serverTimestamp()
           });
@@ -474,7 +463,7 @@
           // Notifica o usuário
           await addDoc(collection(db, "notificacoes"), {
             uid: p.uid,
-            texto: `Seu pedido de ${p.tipo === 'perfil' ? 'mudança de dados' : 'grupo'} não foi autorizado pela Mainha no momento. Converse com ela na próxima gira para orientações.`,
+            texto: `Seu pedido de ${p.tipo === 'perfil' ? 'mudança de dados' : 'grupo'} não foi autorizado no momento. Converse com a direção da casa na próxima gira para orientações.`,
             lida: false,
             criadoEm: serverTimestamp()
           });
@@ -691,30 +680,61 @@
       document.getElementById("perfil-ok").textContent = "Erro ao enviar solicitação.";
     } finally {
       btn.disabled = false;
-      btn.innerHTML = _isMainha ? `<span>Salvar Alterações (Direto)</span>` : `<span>Enviar Pedido de Atualização para a Mainha</span>`;
+      btn.innerHTML = _isMainha ? `<span>Salvar Alterações (Direto)</span>` : `<span>Enviar pedido de atualização</span>`;
     }
   });
 
-  // Alterar Senha
+  document.querySelectorAll(".perfil-atalhos a").forEach(a => a.addEventListener("click", () => { const d = document.querySelector(a.getAttribute("href")); if (d && d.tagName === "DETAILS") d.open = true; }));
+  document.getElementById("btn-sair")?.addEventListener("click", () => signOut(auth).then(() => { window.location.href = "index.html"; }));
+  // ── Minha conta ──
+  async function confirmarSenhaAtual(erroEl) {
+    const atual = document.getElementById("c-senha-atual").value;
+    if (!atual) { erroEl.textContent = "Digite a senha atual para confirmar."; return false; }
+    try { await reauthenticateWithCredential(_currentUser, EmailAuthProvider.credential(_currentUser.email, atual)); return true; }
+    catch (e) { erroEl.textContent = (e.code === "auth/too-many-requests") ? "Muitas tentativas. Tente mais tarde." : "A senha atual não confere."; return false; }
+  }
+  async function carregarConta(user) {
+    try {
+      const m = await getDoc(doc(db, "membros", user.uid));
+      document.getElementById("c-nome").value = (m.exists() && m.data().nome) || user.displayName || "";
+      document.getElementById("c-tel").value = (m.exists() && m.data().telefone) || "";
+    } catch (e) { document.getElementById("c-nome").value = user.displayName || ""; }
+  }
+  document.getElementById("btn-salvar-conta").addEventListener("click", async () => {
+    const er = document.getElementById("conta-erro"), ok = document.getElementById("conta-ok"); er.textContent = ""; ok.textContent = "";
+    const nome = document.getElementById("c-nome").value.trim(), tel = document.getElementById("c-tel").value.trim();
+    if (!nome) { er.textContent = "O nome não pode ficar vazio."; return; }
+    try {
+      await updateDoc(doc(db, "membros", _currentUser.uid), { nome, telefone: tel });
+      try { await updateProfile(_currentUser, { displayName: nome }); } catch (_) {}
+      document.getElementById("perfil-display-name").textContent = nome;
+      ok.textContent = "Salvo!"; setTimeout(() => ok.textContent = "", 3000);
+    } catch (e) { er.textContent = "Não foi possível salvar. Confira a internet e tente de novo."; }
+  });
+  document.getElementById("btn-alterar-email").addEventListener("click", async () => {
+    const er = document.getElementById("conta-erro"), ok = document.getElementById("conta-ok"); er.textContent = ""; ok.textContent = "";
+    const novo = document.getElementById("c-email").value.trim();
+    if (!novo || !novo.includes("@")) { er.textContent = "Digite o novo e-mail."; return; }
+    if (!(await confirmarSenhaAtual(er))) return;
+    try {
+      await verifyBeforeUpdateEmail(_currentUser, novo);
+      ok.textContent = "Enviamos um link para " + novo + ". Clique nele para concluir a mudança.";
+    } catch (e) { er.textContent = e.code === "auth/email-already-in-use" ? "Este e-mail já tem conta." : e.code === "auth/invalid-email" ? "E-mail inválido." : "Não foi possível mudar o e-mail."; }
+  });
   document.getElementById("btn-alterar-senha").addEventListener("click", async () => {
     const nova = document.getElementById("p-senha-nova").value;
     const conf = document.getElementById("p-senha-conf").value;
-    const erroEl = document.getElementById("senha-erro");
-    const okEl   = document.getElementById("senha-ok");
+    const erroEl = document.getElementById("senha-erro"), okEl = document.getElementById("senha-ok");
     erroEl.textContent = ""; okEl.textContent = "";
     if (nova.length < 8) { erroEl.textContent = "A senha precisa ter pelo menos 8 caracteres."; return; }
     if (nova !== conf)   { erroEl.textContent = "As senhas não coincidem."; return; }
+    if (!(await confirmarSenhaAtual(erroEl))) return;
     try {
       await updatePassword(_currentUser, nova);
-      okEl.textContent = "Senha alterada com sucesso!";
-      document.getElementById("p-senha-nova").value = "";
-      document.getElementById("p-senha-conf").value = "";
+      okEl.textContent = "Senha alterada!";
+      ["p-senha-nova", "p-senha-conf", "c-senha-atual"].forEach(i => document.getElementById(i).value = "");
       setTimeout(() => okEl.textContent = "", 3000);
-    } catch (e) {
-      erroEl.textContent = e.code === "auth/requires-recent-login"
-        ? "Por segurança, saia e entre novamente antes de alterar a senha."
-        : "Erro ao alterar senha.";
-    }
+    } catch (e) { erroEl.textContent = "Não foi possível alterar a senha."; }
   });
 
   // Carregar Notificações

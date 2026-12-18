@@ -48,6 +48,13 @@
         </svg>
         Membros
       </button>
+      <button class="nav-item" data-section="numeros">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <rect x="5" y="2" width="8" height="14" rx="2" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M8 13.5h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        Números da corrente
+      </button>
       <button class="nav-item" id="link-dashboard">
         <svg class="nav-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <path d="M3 9L9 3l6 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
@@ -101,6 +108,40 @@
         <p style="color:var(--muted);">Carregando...</p>
       </div>
     </section>
+
+    <section class="page" id="section-numeros" aria-labelledby="h-num">
+      <div class="page-header">
+        <h1 id="h-num">Números da corrente</h1>
+        <button class="btn btn-secondary" id="btn-refresh-num">Atualizar</button>
+      </div>
+      <p style="font-size:0.85rem; color:var(--text-dim); margin-bottom:1rem; line-height:1.6;">
+        Cadastre aqui o telefone de cada pessoa da corrente. No <strong>primeiro acesso</strong>, quem digitar um número desta lista já entra liberado. Depois, entra com e-mail e senha. Quem tem papel especial (pai, mainha, giuliana, curimba, limpeza) fica esperando a sua aprovação.
+      </p>
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-title">Adicionar uma pessoa</div>
+        <div class="form-group"><label for="num-nome">Nome</label><input type="text" id="num-nome" placeholder="Como a pessoa é conhecida" /></div>
+        <div class="form-group"><label for="num-tel">Telefone (WhatsApp)</label><input type="tel" id="num-tel" inputmode="tel" placeholder="(11) 91234-5678" /></div>
+        <div class="form-group"><label for="num-papel">Papel</label>
+          <select id="num-papel">
+            <option value="">Membro (só vê e usa o app)</option>
+            <option value="pai">Pai da casa: mexe em tudo</option>
+            <option value="mainha">Mãe pequena: mexe em tudo</option>
+            <option value="giuliana">Giuliana: mexe em tudo</option>
+            <option value="curimba">Curimba: pontos e mural</option>
+            <option value="limpeza">Limpeza: escala e mural</option>
+          </select></div>
+        <button class="btn btn-primary" id="btn-add-num">Adicionar</button>
+        <p class="error-msg" id="num-erro" role="alert" aria-live="polite"></p>
+        <p class="success-msg" id="num-ok" role="status" aria-live="polite"></p>
+      </div>
+      <details class="card" style="margin-bottom:1.25rem;">
+        <summary class="card-title" style="cursor:pointer;">Colar uma lista de uma vez</summary>
+        <p class="perfil-hint">Uma pessoa por linha, assim: <code>Nome; telefone; papel</code>. O papel é opcional (pai, mainha, curimba ou limpeza).</p>
+        <textarea id="num-lista" rows="6" placeholder="Maria Silva; (11) 91234-5678&#10;Gabriel; 11 98888-7777; curimba"></textarea>
+        <button class="btn btn-secondary" id="btn-add-lista" style="margin-top:.5rem;">Adicionar a lista</button>
+      </details>
+      <div id="lista-numeros" aria-live="polite"><p style="color:var(--muted);">Carregando...</p></div>
+    </section>
   </main>
 </div>
 
@@ -124,8 +165,9 @@
         <option value="">Sem papel especial (só leitura)</option>
         <option value="curimba">Curimba — pontos e mural de avisos</option>
         <option value="limpeza">Limpeza — edita Limpeza da Casa</option>
-        <option value="pai">Pai da casa — edita tudo e libera acessos</option>
-        <option value="mainha">Mainha — edita tudo e libera acessos</option>
+        <option value="pai">Pai da casa: edita tudo e libera acessos</option>
+        <option value="mainha">Mãe pequena: edita tudo e libera acessos</option>
+        <option value="giuliana">Giuliana: edita tudo e libera acessos</option>
       </select>
       <p style="font-size:0.75rem; color:var(--muted); margin-top:0.4rem;">Podes alterar isto depois na lista de membros.</p>
     </div>
@@ -151,8 +193,9 @@
         <option value="">Sem papel especial (só leitura)</option>
         <option value="curimba">Curimba — pontos e mural de avisos</option>
         <option value="limpeza">Limpeza — edita Limpeza da Casa</option>
-        <option value="pai">Pai da casa — edita tudo e libera acessos</option>
-        <option value="mainha">Mainha — edita tudo e libera acessos</option>
+        <option value="pai">Pai da casa: edita tudo e libera acessos</option>
+        <option value="mainha">Mãe pequena: edita tudo e libera acessos</option>
+        <option value="giuliana">Giuliana: edita tudo e libera acessos</option>
       </select>
     </div>
     <div class="modal-footer">
@@ -177,7 +220,7 @@
     if (!aprova) {
       try {
         const m = await getDoc(doc(db, "membros", user.uid));
-        aprova = m.exists() && ["pai", "mainha", "admin"].includes(m.data().role);
+        aprova = m.exists() && ["pai", "mainha", "giuliana", "admin"].includes(m.data().role);
       } catch (e) { aprova = false; }
     }
     if (!aprova) { window.location.href = "dashboard.html"; return; }
@@ -185,6 +228,7 @@
     loadSolicitacoes();
     loadPedidos();
     loadMembros();
+    loadNumeros();
   });
 
   document.getElementById("logout-btn").addEventListener("click", () => {
@@ -218,6 +262,52 @@
 
   let _solicitacoes = [];
 
+  // ── Números da corrente (convites) ──
+  const chaveTel = (t) => { let d = String(t || "").replace(/\D/g, ""); if (d.startsWith("55") && d.length >= 12) d = d.slice(2); return d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : ""; };
+  const PAPEL_TXT = { pai:"Pai da casa", mainha:"Mãe pequena", giuliana:"Giuliana", curimba:"Curimba", limpeza:"Limpeza" };
+  async function loadNumeros() {
+    const el = document.getElementById("lista-numeros");
+    try {
+      const snap = await getDocs(collection(db, "convites"));
+      const l = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+      if (!l.length) { el.innerHTML = `<p style="color:var(--muted);">Nenhum número cadastrado ainda.</p>`; return; }
+      el.innerHTML = `<p style="font-size:.8rem;color:var(--muted);margin-bottom:.5rem;">${l.length} pessoa(s) · ${l.filter(x => x.usado).length} já entraram</p>` + l.map(x => `
+        <div class="member-row"><div class="member-info"><strong>${esc(x.nome)}</strong>
+          <span>${esc(x.telefone || x.id)}</span>
+          <span>${x.papel ? esc(PAPEL_TXT[x.papel] || x.papel) : "Membro"} · ${x.usado ? "já entrou" : "ainda não entrou"}</span></div>
+          <div class="member-actions"><button class="btn btn-danger" style="font-size:.75rem;padding:.3rem .65rem;" data-del-num="${esc(x.id)}" data-nome="${esc(x.nome)}">Remover</button></div></div>`).join("");
+      el.querySelectorAll("[data-del-num]").forEach(b => b.addEventListener("click", async () => {
+        if (!confirm("Remover " + b.dataset.nome + " da lista? Quem já criou conta continua com acesso.")) return;
+        await deleteDoc(doc(db, "convites", b.dataset.delNum)); loadNumeros();
+      }));
+    } catch (e) { el.innerHTML = `<p style="color:var(--danger);">Não foi possível carregar os números.</p>`; }
+  }
+  async function salvarNumero(nome, tel, papel) {
+    const k = chaveTel(tel);
+    if (!nome || !k) throw new Error("Confira o nome e o telefone (com DDD).");
+    await setDoc(doc(db, "convites", k), { nome, telefone: tel, papel: papel || "", usado: false, criadoEm: serverTimestamp() });
+  }
+  document.getElementById("btn-refresh-num").addEventListener("click", loadNumeros);
+  document.getElementById("btn-add-num").addEventListener("click", async () => {
+    const er = document.getElementById("num-erro"), ok = document.getElementById("num-ok"); er.textContent = ""; ok.textContent = "";
+    try {
+      await salvarNumero(document.getElementById("num-nome").value.trim(), document.getElementById("num-tel").value.trim(), document.getElementById("num-papel").value);
+      ["num-nome", "num-tel"].forEach(i => document.getElementById(i).value = ""); ok.textContent = "Adicionado."; loadNumeros();
+    } catch (e) { er.textContent = e.message || "Não foi possível salvar."; }
+  });
+  document.getElementById("btn-add-lista").addEventListener("click", async () => {
+    const er = document.getElementById("num-erro"), ok = document.getElementById("num-ok"); er.textContent = ""; ok.textContent = "";
+    let n = 0; const ruins = [];
+    for (const linha of document.getElementById("num-lista").value.split("\n").map(x => x.trim()).filter(Boolean)) {
+      const [nome, tel, papel] = linha.split(/[;\t]/).map(x => (x || "").trim());
+      try { await salvarNumero(nome, tel, ["pai","mainha","giuliana","curimba","limpeza"].includes((papel || "").toLowerCase()) ? papel.toLowerCase() : ""); n++; } catch (e) { ruins.push(linha); }
+    }
+    ok.textContent = n ? n + " pessoa(s) adicionada(s)." : "";
+    if (ruins.length) er.textContent = "Não consegui ler: " + ruins.join(" | ");
+    else document.getElementById("num-lista").value = "";
+    loadNumeros();
+  });
+
   async function loadSolicitacoes() {
     // Pedidos = contas criadas e ainda não liberadas (membros com aprovado:false)
     const snap = await getDocs(query(collection(db, "membros"), where("aprovado", "==", false)));
@@ -240,12 +330,14 @@
           <div class="member-info">
             <strong>${esc(s.nome)}</strong>
             <span>${esc(s.email)}</span>
+            ${s.telefone ? `<span>Tel.: ${esc(s.telefone)}</span>` : ""}
+            ${s.papelSugerido ? `<span>Papel indicado na lista: <strong>${esc(PAPEL_TXT[s.papelSugerido] || s.papelSugerido)}</strong></span>` : ""}
             ${s.funcao ? `<span>${esc(s.funcao)}</span>` : ""}
             ${s.mensagem ? `<p style="font-size:0.78rem;color:var(--muted);margin-top:.2rem;font-style:italic;">"${esc(s.mensagem)}"</p>` : ""}
           </div>
           <div class="member-actions">
             <button class="btn btn-success" style="font-size:0.75rem;padding:.3rem .65rem;"
-                    data-aprovar="${esc(s.id)}" data-nome="${esc(s.nome)}" data-email="${esc(s.email)}">Aprovar</button>
+                    data-aprovar="${esc(s.id)}" data-nome="${esc(s.nome)}" data-email="${esc(s.email)}" data-papel="${esc(s.papelSugerido || "")}">Aprovar</button>
             <button class="btn btn-danger" style="font-size:0.75rem;padding:.3rem .65rem;"
                     data-negar="${esc(s.id)}">Negar</button>
           </div>
@@ -261,7 +353,7 @@
         document.getElementById("apr-sol-id").value = btn.dataset.aprovar;
         document.getElementById("apr-nome").textContent = btn.dataset.nome;
         document.getElementById("apr-email").value = btn.dataset.email;
-        document.getElementById("apr-role").value = "";
+        document.getElementById("apr-role").value = btn.dataset.papel || "";
         document.getElementById("apr-error").textContent = "";
         document.getElementById("modal-aprovar").classList.add("open");
       });
@@ -316,7 +408,7 @@
       el.innerHTML = `<div class="empty-state"><div class="empty-glyph">&#x2736;</div><p>Nenhum membro ainda.</p></div>`;
       return;
     }
-    const ROLE_LABELS = { admin:"Admin", pai:"Pai da casa", mainha:"Mainha", curimba:"Curimba", limpeza:"Limpeza" };
+    const ROLE_LABELS = { admin:"Admin", pai:"Pai da casa", mainha:"Mãe pequena", giuliana:"Giuliana", curimba:"Curimba", limpeza:"Limpeza" };
     el.innerHTML = _membros.map(m => `
       <div class="member-row">
         <div class="member-info">

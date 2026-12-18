@@ -35,7 +35,7 @@ let _papel       = null;   // papel real da pessoa: pai, mainha, curimba, limpez
 let _userNome    = "";
 
 // Quem aprova acessos e edita tudo: o pai, a mainha e quem montou o app (ADMIN_EMAIL)
-const PAPEIS_APROVADORES = ["pai", "mainha", "admin"];
+const PAPEIS_APROVADORES = ["pai", "mainha", "giuliana", "admin"];
 
 // ── Pop-up "como instalar no celular" ──
 let _eventoInstalar = null;
@@ -71,7 +71,7 @@ function iniciarVisita() {
   ["logout-btn", "btn-notif"].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = "none"; });
   const faixa = document.createElement("div");
   faixa.className = "demo-faixa";
-  faixa.innerHTML = '<details><summary>Versão de demonstração (somente leitura)</summary><p>Os pontos são os reais. A ordem dos grupos de limpeza e os avisos são exemplos.</p></details>';
+  faixa.innerHTML = '<details><summary>Versão de demonstração</summary><p>Os pontos são os reais. A ordem dos grupos de limpeza e os avisos são exemplos. Você pode escrever e curtir na comunidade, mas isso fica só neste aparelho.</p></details>';
   document.getElementById("main-content")?.prepend(faixa);
   aplicarPermissoes();
   init();
@@ -98,16 +98,110 @@ else onAuthStateChanged(auth, async (user) => {
     } catch (e) { /* sem internet: tenta de novo no próximo acesso */ }
     membro = { aprovado: false };
   }
-  if (user.email !== ADMIN_EMAIL && membro?.aprovado !== true) { mostrarAguardandoAprovacao(user, membro); return; }
+  const donaDoApp = user.email === ADMIN_EMAIL && user.emailVerified;
+  if (user.email === ADMIN_EMAIL && !user.emailVerified) { mostrarConfirmarEmail(user); return; }
+  if (!donaDoApp && membro?.aprovado !== true) { mostrarAguardandoAprovacao(user, membro); return; }
   _papel    = user.email === ADMIN_EMAIL ? (membro?.role || "admin") : (membro?.role || null);
   _userNome = membro?.nome || user.displayName || user.email;
-  _isAdmin  = user.email === ADMIN_EMAIL || PAPEIS_APROVADORES.includes(_papel);
+  _isAdmin  = donaDoApp || PAPEIS_APROVADORES.includes(_papel);
   _userRole = _isAdmin ? "admin" : _papel;
   document.getElementById("user-name").textContent = _userNome;
   aplicarPermissoes();
   init();
   loadNotifBadge(user.uid);
+  abrirPorHash();
+  iniciarDepoisDoLogin(user);
 });
+
+// ── Depois do login: primeiro acesso guiado, instalar o app e aviso de pedidos esperando ──
+function iniciarDepoisDoLogin(user) {
+  if (_isAdmin) { document.getElementById("nav-gestao").hidden = false; document.getElementById("bmais-gestao").hidden = false; atualizarGestao(); }
+  ["nav-gestao", "bmais-gestao"].forEach(id => document.getElementById(id)?.addEventListener("click", () => { window.location.href = "admin.html"; }));
+  const chave = "terreiro_boasvindas_" + user.uid;
+  if (localStorage.getItem(chave) !== "1") { setTimeout(() => abrirBoasVindas(chave), 500); return; }
+  // quem já passou pelo primeiro acesso: lembra uma vez, neste aparelho, de como instalar
+  if (localStorage.getItem("terreiro_instalar_visto") !== "1" && !jaInstalado()) {
+    setTimeout(() => { localStorage.setItem("terreiro_instalar_visto", "1"); mostrarInstalar(false); }, 1500);
+  }
+}
+async function atualizarGestao() {
+  try {
+    const [acessos, pedidos] = await Promise.all([
+      getDocs(query(collection(db, "membros"), where("aprovado", "==", false))),
+      getDocs(query(collection(db, "pedidos_mudanca"), where("status", "==", "pendente")))
+    ]);
+    const n = acessos.size + pedidos.size;
+    ["nav-gestao", "bmais-gestao", "btn-bottom-mais"].forEach(id => {
+      const el = document.getElementById(id); if (!el) return;
+      el.querySelector(".contador-novo")?.remove();
+      if (n && (id !== "btn-bottom-mais" || true)) { const s = document.createElement("span"); s.className = "contador-novo"; s.textContent = n; s.setAttribute("aria-label", n + " esperando"); el.appendChild(s); }
+    });
+  } catch (e) { /* sem internet ou sem permissão */ }
+}
+function abrirBoasVindas(chave) {
+  const nomeEl = document.getElementById("bv-nome"), grupoEl = document.getElementById("bv-grupo");
+  nomeEl.value = localStorage.getItem("terreiro_meu_nome") || _userNome || "";
+  grupoEl.innerHTML = '<option value="">Ainda não sei</option>' + GRUPOS_LIMPEZA.map(g => `<option>${escHtml(g)}</option>`).join("");
+  grupoEl.value = localStorage.getItem("terreiro_meu_grupo") || "";
+  let passo = 1;
+  const mostrar = () => {
+    document.querySelectorAll("#modal-boasvindas .bv-passo").forEach(d => d.hidden = Number(d.dataset.passo) !== passo);
+    document.getElementById("bv-passos").textContent = "Passo " + passo + " de 3";
+    document.getElementById("bv-proximo").textContent = passo === 3 ? "Concluir" : "Continuar";
+    document.getElementById("bv-pular").hidden = passo === 3;
+  };
+  const concluir = () => {
+    localStorage.setItem(chave, "1"); closeModal("modal-boasvindas");
+    if (!jaInstalado()) setTimeout(() => { localStorage.setItem("terreiro_instalar_visto", "1"); mostrarInstalar(false); }, 400);
+    renderHomeVoce?.();
+  };
+  const salvar = () => {
+    const nome = nomeEl.value.trim(); if (nome) { localStorage.setItem("terreiro_meu_nome", nome); document.getElementById("user-name").textContent = nome; }
+    localStorage.setItem("terreiro_meu_grupo", grupoEl.value);
+  };
+  document.getElementById("bv-proximo").onclick = () => { if (passo === 1) salvar(); if (passo === 3) { concluir(); return; } passo++; mostrar(); };
+  document.getElementById("bv-pular").onclick = () => { if (passo === 1) salvar(); passo++; mostrar(); };
+  document.getElementById("bv-ativar-push").onclick = () => ativarAvisosNoCelular("bv-push-msg");
+  mostrar(); openModal("modal-boasvindas");
+}
+async function ativarAvisosNoCelular(idMsg) {
+  const msg = document.getElementById(idMsg);
+  const { ativarPush, MOTIVOS_PUSH } = await import("./push.js");
+  msg.textContent = "Ativando...";
+  const r = await ativarPush(_currentUser.uid);
+  msg.textContent = r.ok ? "Pronto! Você vai receber os avisos neste aparelho." : MOTIVOS_PUSH[r.motivo];
+}
+
+// Atalhos do painel de gestão (perfil.html): dashboard.html#nova-gira abre a tela certa já com o formulário
+const ATALHOS_HASH = {
+  "nova-gira": ["dashboard", "btn-novo-evento"], "novo-ensinamento": ["ensinamentos", "btn-novo-ensinamento"],
+  "novo-ponto": ["pontos", "btn-novo-ponto"], "nova-limpeza": ["limpeza", "btn-nova-limpeza"], "novo-aviso": ["avisos", "btn-novo-aviso"],
+  pontos: ["pontos"], limpeza: ["limpeza"], avisos: ["avisos"], ensinamentos: ["ensinamentos"], calendario: ["dashboard"]
+};
+function abrirPorHash() {
+  const alvo = ATALHOS_HASH[location.hash.slice(1)]; if (!alvo) return;
+  navegarPara(alvo[0]);
+  if (!alvo[1]) return;
+  let n = 0; const t = setInterval(() => { const b = document.getElementById(alvo[1]); if ((b && b.offsetParent) || ++n > 20) { clearInterval(t); if (b && b.offsetParent) b.click(); } }, 150);
+}
+
+// ── A dona do app precisa confirmar o e-mail (as regras do banco exigem) ──
+function mostrarConfirmarEmail(user) {
+  const tela = document.createElement("div");
+  tela.setAttribute("role", "status");
+  tela.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:var(--bg);";
+  tela.innerHTML = `<div style="max-width:26rem;text-align:center;line-height:1.6;">
+    <h1 style="font-size:1.4rem;margin-bottom:.75rem;">Confirme seu e-mail</h1>
+    <p style="color:var(--text-dim);margin-bottom:1.25rem;">Enviamos um link para ${escHtml(user.email)}. Clique nele e depois toque em "Já confirmei". Isso protege o acesso de administradora.</p>
+    <button class="btn btn-primary" id="btn-confirmei">Já confirmei</button>
+    <button class="btn btn-secondary" id="btn-reenviar" style="margin-left:.5rem;">Reenviar e-mail</button>
+    <button class="btn btn-danger" id="btn-confirmar-sair" style="margin-left:.5rem;">Sair</button>
+    <p class="card-meta" id="confirmar-msg" style="margin-top:.8rem;"></p></div>`;
+  document.body.appendChild(tela);
+  document.getElementById("btn-confirmei").addEventListener("click", async () => { await user.reload(); if (user.emailVerified) { await user.getIdToken(true); window.location.reload(); } else document.getElementById("confirmar-msg").textContent = "Ainda não foi confirmado. Clique no link do e-mail e tente de novo."; });
+  document.getElementById("btn-reenviar").addEventListener("click", async () => { try { const { sendEmailVerification } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"); await sendEmailVerification(user); document.getElementById("confirmar-msg").textContent = "Enviado. Veja também o spam."; } catch (e) { document.getElementById("confirmar-msg").textContent = "Não foi possível reenviar agora. Tente em alguns minutos."; } });
+  document.getElementById("btn-confirmar-sair").addEventListener("click", () => signOut(auth).then(() => { window.location.href = "index.html"; }));
+}
 
 // ── Conta criada, mas ainda sem liberação ───────────────────
 function mostrarAguardandoAprovacao(user, membro) {
@@ -140,7 +234,7 @@ const PERMISSOES = {
   "btn-novo-ponto":       ["admin", "curimba"],
   "btn-nova-limpeza":     ["admin", "limpeza"],
   "btn-novo-evento":      ["admin"],
-  "btn-novo-aviso":       ["admin", "curimba"],
+  "btn-novo-aviso":       ["admin", "curimba", "limpeza"],
   "btn-novo-grupo":       ["admin"],
 };
 
@@ -291,7 +385,7 @@ const TIPOS_AVISO = {
 };
 const escHtml = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
-function podeAvisar() { return _userRole === "admin" || _userRole === "curimba"; }
+function podeAvisar() { return _userRole === "admin" || _userRole === "curimba" || _userRole === "limpeza"; }
 
 async function publicarAviso({ titulo, texto, tipo = "geral", fixado = false }) {
   if (!podeAvisar() || !_currentUser) return;
@@ -417,13 +511,23 @@ document.getElementById("btn-salvar-aviso")?.addEventListener("click", async () 
     tipo:   document.getElementById("aviso-tipo").value,
     fixado: document.getElementById("aviso-fixado").checked,
   };
+  const notificar = !id && document.getElementById("aviso-notificar")?.checked;
   if (!data.titulo) { alert("Escreva o título do aviso."); return; }
   try {
     if (id) await updateDoc(doc(db, "avisos", id), data);
     else await addDoc(collection(db, "avisos"), { ...data, autorUid: _currentUser.uid, autorNome: _userNome, autorPapel: _papel || "", criadoEm: serverTimestamp() });
+    if (notificar) await notificarTodos("Novo aviso: " + data.titulo);
     closeModal("modal-aviso"); await loadAvisos();
   } catch (e) { alert("Não foi possível salvar o aviso: " + (e.code || e.message)); }
 });
+// Quem pode publicar aviso pode também avisar todo mundo: cria uma notificação para cada membro liberado
+async function notificarTodos(texto) {
+  try {
+    const snap = await getDocs(collection(db, "membros"));
+    await Promise.all(snap.docs.filter(d => d.data().aprovado === true && d.id !== _currentUser.uid)
+      .map(d => addDoc(collection(db, "notificacoes"), { uid: d.id, texto, lida: false, criadoEm: serverTimestamp() })));
+  } catch (e) { /* o aviso já foi publicado; só a notificação falhou */ }
+}
 function editarAviso(id) {
   const a = _avisos.find(x => x.id === id); if (!a) return;
   document.getElementById("modal-aviso-title").textContent = "Editar aviso";
@@ -655,7 +759,20 @@ function renderPerfil() {
   const foto = localStorage.getItem(CHAVE_FOTO) || "";
   const inicial = (nome || "?").trim().charAt(0).toUpperCase() || "?";
   const pastas = getPastas();
-  el.innerHTML = `
+  const NOME_PAPEL = { pai: "Pai da casa", mainha: "Mãe pequena", giuliana: "Giuliana", curimba: "Curimba", limpeza: "Limpeza" };
+  const rotuloPapel = _isAdmin && !_papel ? "Direção do app" : (NOME_PAPEL[_papel] || "");
+  const blocoConta = MODO_DEMO ? "" : `
+    <div class="perfil-bloco perfil-conta-bloco">
+      ${rotuloPapel ? `<p class="perfil-destaque"><strong>${escHtml(rotuloPapel)}</strong></p>` : ""}
+      <div class="perfil-conta-botoes">
+        ${_isAdmin ? `<a class="btn btn-primary" href="admin.html">Painel de gestão: aprovar acessos e membros</a>` : ""}
+        <a class="btn btn-secondary" href="perfil.html">Minha conta: senha, e-mail, telefone</a>
+        <button type="button" class="btn btn-secondary" id="perfil-push">Avisos no celular</button>
+        <button type="button" class="btn btn-secondary" id="perfil-instalar">Como instalar o app no celular</button>
+      </div>
+      <p class="card-meta" id="perfil-push-msg" role="status"></p>
+    </div>`;
+  el.innerHTML = blocoConta + `
     <div class="perfil-bloco perfil-foto-bloco">
       ${foto ? `<img class="perfil-foto" src="${foto}" alt="Sua foto">` : `<div class="perfil-foto perfil-foto-vazia" aria-hidden="true">${escHtml(inicial)}</div>`}
       <div class="perfil-foto-acoes">
@@ -728,6 +845,8 @@ function renderPerfil() {
   });
   document.getElementById("perfil-foto-tirar")?.addEventListener("click", () => { localStorage.removeItem(CHAVE_FOTO); renderPerfil(); });
   document.getElementById("perfil-ver-pontos").addEventListener("click", () => navegarPara("pontos"));
+  document.getElementById("perfil-push")?.addEventListener("click", () => ativarAvisosNoCelular("perfil-push-msg"));
+  document.getElementById("perfil-instalar")?.addEventListener("click", () => mostrarInstalar(true));
 }
 
 
@@ -736,12 +855,20 @@ function renderPerfil() {
 // ══════════════════════════════════════════════════
 let _posts = [];
 const LIMITE_POST = 400;
+const CHAVE_DEMO_POSTS = "terreiro_demo_posts", CHAVE_DEMO_CURTIDAS = "terreiro_demo_curtidas";
+const lerDemo = (k, vazio) => { try { return JSON.parse(localStorage.getItem(k)) || vazio; } catch (e) { return vazio; } };
+const NOMES_PAPEL = { pai: "Pai da casa", mainha: "Mãe pequena", giuliana: "Giuliana", admin: "Direção", curimba: "Curimba", limpeza: "Limpeza" };
 
 async function loadComunidade() {
   try {
     const snap = await getDocs(query(collection(db, "comunidade"), orderBy("criadoEm", "desc")));
     _posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   } catch (e) { console.warn("Comunidade indisponível:", e); _posts = []; }
+  if (MODO_DEMO) {   // na demonstração dá para experimentar: o que você escreve e curte fica só neste aparelho
+    const meus = lerDemo(CHAVE_DEMO_POSTS, []).map(p => ({ ...p, criadoEm: { toDate: () => new Date(p.quando) } }));
+    const curtidos = lerDemo(CHAVE_DEMO_CURTIDAS, []);
+    _posts = [...meus, ..._posts].map(p => curtidos.includes(p.id) ? { ...p, curtidas: [...(p.curtidas || []), "demo"] } : p);
+  }
   renderComunidade();
 }
 
@@ -760,11 +887,11 @@ function renderComunidade() {
   const uid = _currentUser?.uid;
   el.innerHTML = _posts.length ? _posts.map(p => {
     const curtidas = p.curtidas || [], curtiu = uid && curtidas.includes(uid);
-    const pode = !MODO_DEMO && (_userRole === "admin" || (uid && p.autorUid === uid));
+    const pode = MODO_DEMO ? String(p.id).startsWith("local-") : (_userRole === "admin" || (uid && p.autorUid === uid));
     return `<article class="post">
       <div class="post-avatar" aria-hidden="true">${escHtml((p.autorNome || "?").charAt(0).toUpperCase())}</div>
       <div class="post-corpo">
-        <div class="post-topo"><strong>${escHtml(p.autorNome || "Alguém da casa")}</strong>${p.autorPapel ? `<span class="card-meta">${escHtml(p.autorPapel)}</span>` : ""}<span class="card-meta">· ${tempoRelativo(p.criadoEm)}</span></div>
+        <div class="post-topo"><strong>${escHtml(p.autorNome || "Alguém da casa")}</strong>${p.autorPapel ? `<span class="card-meta">${escHtml(NOMES_PAPEL[p.autorPapel] || p.autorPapel)}</span>` : ""}<span class="card-meta">· ${tempoRelativo(p.criadoEm)}</span></div>
         <p class="post-texto">${escHtml(p.texto)}</p>
         <div class="post-acoes">
           <button type="button" class="post-btn ${curtiu ? "ativo" : ""}" data-curtir="${escHtml(p.id)}" aria-pressed="${!!curtiu}">${curtiu ? "★" : "☆"} Curtir${curtidas.length ? " (" + curtidas.length + ")" : ""}</button>
@@ -780,7 +907,13 @@ function renderComunidade() {
 async function publicarPost() {
   const campo = document.getElementById("post-texto"); const texto = campo.value.trim();
   if (!texto) return;
-  if (!_currentUser || MODO_DEMO) { alert("Na versão de demonstração não dá para publicar. Com a sua conta, a mensagem aparece para todos da casa."); return; }
+  if (MODO_DEMO) {
+    const lista = lerDemo(CHAVE_DEMO_POSTS, []);
+    lista.unshift({ id: "local-" + Date.now(), texto: texto.slice(0, LIMITE_POST), curtidas: [], autorNome: localStorage.getItem(CHAVE_NOME) || "Você", autorPapel: "", quando: new Date().toISOString() });
+    localStorage.setItem(CHAVE_DEMO_POSTS, JSON.stringify(lista.slice(0, 30)));
+    campo.value = ""; atualizarContadorPost(); await loadComunidade(); return;
+  }
+  if (!_currentUser) return;
   const btn = document.getElementById("btn-publicar-post"); btn.disabled = true;
   try {
     await addDoc(collection(db, "comunidade"), {
@@ -793,7 +926,11 @@ async function publicarPost() {
   btn.disabled = false;
 }
 async function curtirPost(id) {
-  if (!_currentUser || MODO_DEMO) { alert("Na versão de demonstração não dá para curtir."); return; }
+  if (MODO_DEMO) {
+    const l = lerDemo(CHAVE_DEMO_CURTIDAS, []); const i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id);
+    localStorage.setItem(CHAVE_DEMO_CURTIDAS, JSON.stringify(l)); await loadComunidade(); return;
+  }
+  if (!_currentUser) return;
   const p = _posts.find(x => x.id === id); if (!p) return;
   const curtiu = (p.curtidas || []).includes(_currentUser.uid);
   try { await updateDoc(doc(db, "comunidade", id), { curtidas: curtiu ? FS.arrayRemove(_currentUser.uid) : FS.arrayUnion(_currentUser.uid) }); await loadComunidade(); }
@@ -801,6 +938,7 @@ async function curtirPost(id) {
 }
 async function excluirPost(id) {
   if (!confirm("Excluir esta mensagem?")) return;
+  if (MODO_DEMO) { localStorage.setItem(CHAVE_DEMO_POSTS, JSON.stringify(lerDemo(CHAVE_DEMO_POSTS, []).filter(p => p.id !== id))); await loadComunidade(); return; }
   try { await deleteDoc(doc(db, "comunidade", id)); await loadComunidade(); } catch (e) { alert("Não foi possível excluir."); }
 }
 function atualizarContadorPost() {
@@ -1790,8 +1928,8 @@ function renderEnsinamentos(lista, modo = "indice") {
     // tela inicial: só as categorias, como quadradinhos
     const grupos = {};
     lista.forEach(e => (grupos[e.categoria || "Geral"] ||= []).push(e));
-    el.innerHTML = `<div class="ens-categorias">${Object.keys(grupos).sort((x, y) => x.localeCompare(y, "pt-BR")).map(c => `
-      <button class="ens-categoria" data-cat="${escHtml(c)}"><b>${escHtml(c)}</b><span>${grupos[c].length} ${grupos[c].length === 1 ? "texto" : "textos"}</span></button>`).join("")}</div>`;
+    el.innerHTML = `<div class="ens-categorias">${Object.keys(grupos).sort((x, y) => (y === CAT_PAI) - (x === CAT_PAI) || x.localeCompare(y, "pt-BR")).map(c => `
+      <button class="ens-categoria${c === CAT_PAI ? " ens-categoria-pai" : ""}" data-cat="${escHtml(c)}"><b>${escHtml(c)}</b><span>${grupos[c].length} ${grupos[c].length === 1 ? "texto" : "textos"}</span></button>`).join("")}</div>`;
     el.querySelectorAll(".ens-categoria").forEach(b => b.addEventListener("click", () => abrirCategoriaEns(b.dataset.cat)));
   } else if (modo === "pagina") {
     // página de uma categoria: voltar + cartões
@@ -1838,6 +1976,7 @@ function renderEnsinamentos(lista, modo = "indice") {
   });
 }
 
+const CAT_PAI = "Ensinamentos do Pai Yolando";   // seção especial: o que o Pai Yolando deixou escrito
 let _ensCategoria = "";
 function filtrarEnsinamentos() {
   const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");

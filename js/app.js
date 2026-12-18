@@ -1895,10 +1895,8 @@ async function loadEnsinamentos() {
     const snap = await getDocs(query(collection(db, "ensinamentos"), orderBy("criadoEm", "desc")));
     doBanco = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   } catch (e) { console.warn("Ensinamentos do banco indisponíveis:", e); }
-  // publicações do grupo que já vêm junto com o app (data/ensinamentos.json): abrem sem internet e são só leitura
-  let base = [];
-  try { const r = await fetch("data/ensinamentos.json"); if (r.ok) base = await r.json(); } catch (e) { console.warn("ensinamentos.json indisponível:", e); }
-  _ensinamentos = [...doBanco, ...base.sort((a, b) => (b.data || "").localeCompare(a.data || ""))];
+  // os textos do grupo ficam no banco (só a corrente liberada lê); mais novos primeiro pela data da publicação
+  _ensinamentos = doBanco.sort((a, b) => (b.data || "").localeCompare(a.data || ""));
   filtrarEnsinamentos();
 }
 
@@ -1928,8 +1926,8 @@ function renderEnsinamentos(lista, modo = "indice") {
     // tela inicial: só as categorias, como quadradinhos
     const grupos = {};
     lista.forEach(e => (grupos[e.categoria || "Geral"] ||= []).push(e));
-    el.innerHTML = `<div class="ens-categorias">${Object.keys(grupos).sort((x, y) => (y === CAT_PAI) - (x === CAT_PAI) || x.localeCompare(y, "pt-BR")).map(c => `
-      <button class="ens-categoria${c === CAT_PAI ? " ens-categoria-pai" : ""}" data-cat="${escHtml(c)}"><b>${escHtml(c)}</b><span>${grupos[c].length} ${grupos[c].length === 1 ? "texto" : "textos"}</span></button>`).join("")}</div>`;
+    el.innerHTML = `<div class="ens-categorias">${Object.keys(grupos).sort((x, y) => ordemCat(x) - ordemCat(y) || x.localeCompare(y, "pt-BR")).map(c => `
+      <button class="ens-categoria${ordemCat(c) < 2 ? " ens-categoria-pai" : ""}" data-cat="${escHtml(c)}"><b>${escHtml(c)}</b><span>${grupos[c].length} ${grupos[c].length === 1 ? "texto" : "textos"}</span></button>`).join("")}</div>`;
     el.querySelectorAll(".ens-categoria").forEach(b => b.addEventListener("click", () => abrirCategoriaEns(b.dataset.cat)));
   } else if (modo === "pagina") {
     // página de uma categoria: voltar + cartões
@@ -1969,14 +1967,15 @@ function renderEnsinamentos(lista, modo = "indice") {
 
       document.getElementById("ver-ensinamento-conteudo").textContent = e.conteudo||"";
       ["btn-editar-ensinamento-modal","btn-deletar-ensinamento-modal"].forEach(id => {
-        document.getElementById(id).style.display = _isAdmin && !String(e.id).startsWith("pub-") ? "" : "none";
+        document.getElementById(id).style.display = _isAdmin ? "" : "none";
       });
       openModal("modal-ver-ensinamento");
     });
   });
 }
 
-const CAT_PAI = "Ensinamentos do Pai Yolando";   // seção especial: o que o Pai Yolando deixou escrito
+const CAT_PAI = "Ensinamentos do Pai Yolando", CAT_PAI2 = "Compartilhados pelo Pai Yolando";
+const ordemCat = (c) => c === CAT_PAI ? 0 : c === CAT_PAI2 ? 1 : c === "Outros textos do grupo" ? 3 : 2;   // seção especial: o que o Pai Yolando deixou escrito
 let _ensCategoria = "";
 function filtrarEnsinamentos() {
   const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");

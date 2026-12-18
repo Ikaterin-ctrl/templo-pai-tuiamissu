@@ -1994,3 +1994,43 @@ small { font-size: max(1em, .875rem); }
 .ens-categorias { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 
 #lista-ensinamentos { display: block; }
+
+/* Seção especial: ensinamentos deixados pelo Pai Yolando */
+.ens-categorias .ens-categoria-pai{grid-column:1/-1;border-color:var(--gold,#b08d57);background:linear-gradient(135deg,rgba(176,141,87,.14),transparent);}
+.ens-categorias .ens-categoria-pai b::before{content:"✦ ";color:var(--gold,#b08d57);}
+
+/* Perfil: atalhos, seções que abrem e fecham, botão sair */
+.perfil-atalhos{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1.25rem;}
+.perfil-atalhos a{padding:.45rem .9rem;border:1px solid var(--border);border-radius:999px;background:var(--surface,#fff);color:var(--text);text-decoration:none;font-size:.9rem;min-height:40px;display:inline-flex;align-items:center;}
+.perfil-acordeon>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;}
+.perfil-acordeon>summary::-webkit-details-marker{display:none;}
+.perfil-acordeon>summary::after{content:"+";font-size:1.4rem;line-height:1;color:var(--muted);}
+.perfil-acordeon[open]>summary::after{content:"–";}
+.perfil-acordeon[open]>summary{margin-bottom:.75rem;}
+.perfil-sair{width:100%;margin:.5rem 0 2rem;}
+.perfil-conta-botoes{display:flex;flex-direction:column;gap:.5rem;}
+.perfil-conta-botoes .btn{text-align:center;justify-content:center;}
+
+/* Painéis especiais: botões em lista, grandes e claros */
+.special-actions-grid{grid-template-columns:1fr;gap:.5rem;}
+@media (min-width:700px){.special-actions-grid{grid-template-columns:repeat(2,1fr);}}
+a.special-action-btn{text-decoration:none;justify-content:space-between;min-height:60px;padding:.75rem 1rem;}
+.special-action-btn .sab-texto{display:flex;flex-direction:column;gap:.15rem;}
+.special-action-btn .sab-texto strong{font-size:1rem;font-weight:700;}
+.special-action-btn .sab-texto small{font-size:.875rem;color:var(--muted);font-weight:400;}
+.special-action-btn .sab-seta{font-size:1.6rem;color:var(--gold);line-height:1;}
+.special-role-panel .perfil-spec-title{margin:.25rem 0 0;}
+/* Central de aprovações */
+.central-topo{display:flex;align-items:center;justify-content:space-between;}
+.central-contagem{display:inline-flex;align-items:center;justify-content:center;min-width:1.7rem;height:1.7rem;padding:0 .45rem;margin-left:.4rem;border-radius:999px;background:var(--gold);color:#fff;font-size:.9rem;}
+.central-acessos{display:block;margin:.5rem 0 .75rem;padding:.75rem 1rem;border-radius:10px;background:rgba(176,141,87,.15);border:1px solid var(--gold);color:var(--text);text-decoration:none;font-weight:600;}
+.central-vazio{color:var(--muted);padding:.5rem 0;}
+.pedido-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:.7rem;}
+.pedido-quem strong{display:block;font-size:1rem;}
+.pedido-quem small{color:var(--muted);font-size:.875rem;}
+.pedido-oque{margin:.6rem 0 .85rem;line-height:1.5;}
+.pedido-botoes{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.pedido-botoes .btn{min-height:46px;font-size:1rem;justify-content:center;}
+
+.bv-passos{font-size:.9rem;color:var(--muted);margin:0 0 .5rem;}
+#nav-gestao,#bmais-gestao{position:relative;}

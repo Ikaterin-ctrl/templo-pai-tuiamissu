@@ -3,9 +3,11 @@ rules_version = '2';
 // Regras de acesso — Templo Pai Tuiamissu
 //
 // Quem é quem (campo "role" em membros/{uid}):
-//   pai, mainha  → editam tudo e LIBERAM ACESSOS (aprovam pedidos, definem papéis)
+//   pai, mainha, giuliana → editam tudo e LIBERAM ACESSOS (aprovam pedidos, definem papéis)
 //   curimba      → edita Pontos Cantados e publica no Mural de Avisos
-//   limpeza      → edita a escala de Limpeza
+//   limpeza      → edita a escala de Limpeza e publica no Mural de Avisos
+//   convites/{DDD+8 últimos dígitos} → número de cada pessoa da corrente (só pai/mainha escrevem).
+//     Quem se cadastra com um número convidado e sem papel já entra liberado; com papel, fica pendente até aprovarem.
 //   (sem papel)  → só leitura
 //   conta nova   → PENDENTE: nada é lido até o pai ou a mainha liberarem
 // "Dono do app" (quem monta o aplicativo) também aprova, SEMPRE com a permissão do pai/mainha.
@@ -20,19 +22,20 @@ service cloud.firestore {
     // ── Funções ──────────────────────────────────────────────
     function logado()  { return request.auth != null; }
     function ehDonoDoApp() {
-      return logado() && request.auth.token.email == 'catarina.costa.andrade.com@gmail.com';
+      return logado() && request.auth.token.email == 'catarina.costa.andrade.com@gmail.com'
+             && request.auth.token.email_verified == true;   // sem e-mail confirmado ninguém vira dono só por usar o e-mail dela
     }
     function meuDoc()  { return /databases/$(database)/documents/membros/$(request.auth.uid); }
     function temDoc()  { return logado() && exists(meuDoc()); }
     function papel()   { return temDoc() ? get(meuDoc()).data.get('role', null) : null; }
 
     // pai e mainha (e o dono do app) aprovam acessos e editam tudo
-    function aprovador() { return ehDonoDoApp() || papel() in ['pai', 'mainha', 'admin']; }
+    function aprovador() { return ehDonoDoApp() || papel() in ['pai', 'mainha', 'giuliana', 'admin']; }
     // qualquer membro aprovado
     function membro()    { return aprovador() || (temDoc() && get(meuDoc()).data.get('aprovado', false) == true); }
 
     function podePontos()  { return aprovador() || papel() == 'curimba'; }
-    function podeAvisos()  { return aprovador() || papel() == 'curimba'; }
+    function podeAvisos()  { return aprovador() || papel() in ['curimba', 'limpeza']; }
     function podeLimpeza() { return aprovador() || papel() == 'limpeza'; }
 
     // só mudou estes campos?
@@ -49,14 +52,31 @@ service cloud.firestore {
     match /membros/{uid} {
       allow read: if membro() || (logado() && request.auth.uid == uid);   // o pendente vê só o próprio
       allow create: if (logado() && request.auth.uid == uid
-                        && request.resource.data.keys().hasOnly(['nome', 'email', 'funcao', 'mensagem', 'aprovado', 'role', 'criadoEm'])
-                        && request.resource.data.aprovado == false
+                        && request.resource.data.keys().hasOnly(['nome', 'email', 'telefone', 'convite', 'papelSugerido', 'funcao', 'mensagem', 'aprovado', 'role', 'criadoEm'])
                         && request.resource.data.role == null
                         && request.resource.data.nome is string  && request.resource.data.nome.size()  <= 120
                         && request.resource.data.email is string && request.resource.data.email.size() <= 160
-                        && request.resource.data.email == request.auth.token.email)
+                        && request.resource.data.email == request.auth.token.email
+                        && (request.resource.data.aprovado == false
+                            // número convidado e sem papel especial: já entra liberado
+                            || (request.resource.data.aprovado == true
+                                && request.resource.data.get('convite', '') is string
+                                && request.resource.data.get('convite', '') != ''
+                                && exists(/databases/$(database)/documents/convites/$(request.resource.data.convite))
+                                && get(/databases/$(database)/documents/convites/$(request.resource.data.convite)).data.get('usado', false) == false
+                                && get(/databases/$(database)/documents/convites/$(request.resource.data.convite)).data.get('papel', '') == '')))
                     || aprovador();
-      allow update, delete: if aprovador();
+      allow update: if aprovador()
+                    || (logado() && request.auth.uid == uid && soMudou(['nome', 'telefone', 'email', 'fcmTokens']));   // cada um troca os próprios dados
+      allow delete: if aprovador();
+    }
+    // Números da corrente: pai/mainha cadastram; quem está criando conta consulta só o seu número
+    match /convites/{tel} {
+      allow get: if logado();
+      allow list: if aprovador();
+      allow create, delete: if aprovador();
+      allow update: if aprovador()
+                    || (logado() && resource.data.get('usado', false) == false && soMudou(['usado', 'usadoPor']));
     }
     match /perfis/{uid} {
       allow read: if membro();
@@ -114,7 +134,7 @@ service cloud.firestore {
 
     // ── Notificações: cada um vê as suas ────────────────────
     match /notificacoes/{id} {
-      allow create: if membro();
+      allow create: if aprovador() || podeAvisos() || podeLimpeza();   // só quem publica avisos, cuida da limpeza ou aprova cria notificação para os outros
       allow read: if aprovador() || (logado() && resource.data.uid == request.auth.uid);
       allow update: if logado() && resource.data.uid == request.auth.uid && soMudou(['lida']);
       allow delete: if aprovador();

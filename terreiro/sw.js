@@ -1,4 +1,4 @@
-const CACHE_NAME = 'terreiro-v40';
+const CACHE_NAME = 'terreiro-v48';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const ASSETS_TO_CACHE = [
   './data/ensinamentos.json',
   './js/demo-data.js',
   './js/agenda.js',
+  './js/push.js',
   './icon-192.png',
   './icon-512.png'
 ];
@@ -33,6 +34,23 @@ self.addEventListener('activate', (event) => {
       );
     }).then(() => self.clients.claim())
   );
+});
+
+// Notificações no celular (mensagens "data" enviadas pela função do Firebase)
+self.addEventListener('push', (event) => {
+  let d = {}; try { d = event.data ? event.data.json() : {}; } catch (e) { d = {}; }
+  const dados = d.data || d;
+  event.waitUntil(self.registration.showNotification(dados.titulo || 'Templo Pai Tuiamissu', {
+    body: dados.texto || '', icon: './icon-192.png', badge: './icon-192.png', data: { url: dados.url || 'dashboard.html' }
+  }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const alvo = new URL((event.notification.data && event.notification.data.url) || 'dashboard.html', self.registration.scope).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((lista) => {
+    for (const c of lista) { if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.navigate(alvo); return c.focus(); } }
+    return self.clients.openWindow(alvo);
+  }));
 });
 
 self.addEventListener('fetch', (event) => {

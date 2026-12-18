@@ -1,4 +1,4 @@
-const CACHE_NAME = 'terreiro-v48';
+const CACHE_NAME = 'terreiro-v52';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -10,11 +10,12 @@ const ASSETS_TO_CACHE = [
   './js/firebase-config.js',
   './manifest.json',
   './data/pontos.json',
-  './data/ensinamentos.json',
   './js/demo-data.js',
   './js/agenda.js',
   './js/push.js',
   './icon-192.png',
+  './logo.png',
+  './favicon.png',
   './icon-512.png'
 ];
 

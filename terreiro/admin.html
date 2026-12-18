@@ -17,12 +17,7 @@
 
   <aside class="sidebar" id="sidebar" aria-label="Navegação">
     <div class="sidebar-logo">
-      <svg class="sigil" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-        <circle cx="24" cy="24" r="22" stroke="#4a6b58" stroke-width="1"/>
-        <path d="M24 4 L27 16 L39 16 L30 24 L33 36 L24 29 L15 36 L18 24 L9 16 L21 16 Z"
-              stroke="#4a6b58" stroke-width="0.8" fill="none"/>
-        <circle cx="24" cy="24" r="2.5" fill="#4a6b58" opacity="0.6"/>
-      </svg>
+      <img class="logo-img" src="logo.png" alt="Logo do Templo Pai Tuiamissu" width="56" height="56" />
       <h2>Pai Tuiamissu</h2>
       <p>Painel do Admin</p>
     </div>
@@ -54,6 +49,12 @@
           <path d="M8 13.5h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
         </svg>
         Números da corrente
+      </button>
+      <button class="nav-item" data-section="importar">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M9 3v8m0 0l-3-3m3 3l3-3M3 14h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Importar textos
       </button>
       <button class="nav-item" id="link-dashboard">
         <svg class="nav-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -142,6 +143,18 @@
       </details>
       <div id="lista-numeros" aria-live="polite"><p style="color:var(--muted);">Carregando...</p></div>
     </section>
+
+    <section class="page" id="section-importar" aria-labelledby="h-imp">
+      <div class="page-header"><h1 id="h-imp">Importar ensinamentos</h1></div>
+      <p style="font-size:0.85rem; color:var(--text-dim); margin-bottom:1rem; line-height:1.6;">
+        Escolha o arquivo <strong>ensinamentos-para-importar-PRIVADO.json</strong>. Os textos são gravados no banco, onde só a corrente liberada lê. Pode importar de novo sem medo: quem já existe é atualizado, não duplica.
+      </p>
+      <div class="card">
+        <input type="file" id="imp-arquivo" accept="application/json,.json" />
+        <button class="btn btn-primary" id="btn-importar" style="margin-top:.75rem;" disabled>Importar</button>
+        <p class="perfil-hint" id="imp-estado" role="status" aria-live="polite"></p>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -208,7 +221,7 @@
 <script type="module">
   import { auth, db, ADMIN_EMAIL } from "./js/firebase-config.js";
   import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { collection, getDocs, getDoc, doc, updateDoc, deleteDoc, addDoc, setDoc, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { collection, getDocs, getDoc, doc, updateDoc, deleteDoc, addDoc, setDoc, writeBatch, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   let _eu = null;
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -261,6 +274,32 @@
   });
 
   let _solicitacoes = [];
+
+  // ── Importar ensinamentos (arquivo no computador -> banco) ──
+  let _impLista = null;
+  document.getElementById("imp-arquivo").addEventListener("change", async (e) => {
+    const f = e.target.files[0], est = document.getElementById("imp-estado"), btn = document.getElementById("btn-importar");
+    _impLista = null; btn.disabled = true;
+    if (!f) return;
+    try {
+      const l = JSON.parse(await f.text());
+      if (!Array.isArray(l) || !l.every(x => x && x.id && x.titulo && x.conteudo)) throw new Error("formato");
+      _impLista = l; est.textContent = l.length + " textos prontos para importar."; btn.disabled = false;
+    } catch (err) { est.textContent = "Este arquivo não parece o certo. Escolha o ensinamentos-para-importar-PRIVADO.json."; }
+  });
+  document.getElementById("btn-importar").addEventListener("click", async () => {
+    if (!_impLista) return;
+    const est = document.getElementById("imp-estado"), btn = document.getElementById("btn-importar");
+    btn.disabled = true; let ok = 0;
+    try {
+      for (let i = 0; i < _impLista.length; i += 100) {
+        const lote = writeBatch(db);
+        _impLista.slice(i, i + 100).forEach(x => lote.set(doc(db, "ensinamentos", String(x.id)), { ...x, criadoEm: serverTimestamp() }, { merge: true }));
+        await lote.commit(); ok = Math.min(i + 100, _impLista.length); est.textContent = "Importando... " + ok + " de " + _impLista.length;
+      }
+      est.textContent = "Pronto! " + ok + " textos estão no banco. Já aparecem em Ensinamentos.";
+    } catch (err) { est.textContent = "Parou em " + ok + " de " + _impLista.length + ": " + (err.code || err.message) + ". Pode tentar de novo."; btn.disabled = false; }
+  });
 
   // ── Números da corrente (convites) ──
   const chaveTel = (t) => { let d = String(t || "").replace(/\D/g, ""); if (d.startsWith("55") && d.length >= 12) d = d.slice(2); return d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : ""; };

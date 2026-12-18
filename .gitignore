@@ -31,3 +31,6 @@ docs/*.pdf
 docs/*.jpeg
 .bob/
 terreiro/importar/node_modules/
+
+# Textos do grupo ficam so no banco (Firebase); copia local fora do projeto
+terreiro/data/ensinamentos.json

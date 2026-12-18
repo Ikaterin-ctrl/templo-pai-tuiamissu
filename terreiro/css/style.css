@@ -2034,3 +2034,9 @@ a.special-action-btn{text-decoration:none;justify-content:space-between;min-heig
 
 .bv-passos{font-size:.9rem;color:var(--muted);margin:0 0 .5rem;}
 #nav-gestao,#bmais-gestao{position:relative;}
+
+/* Logo do terreiro */
+.logo-img{display:block;border-radius:50%;background:#fff;object-fit:cover;}
+.login-sigil .logo-img{width:112px;height:112px;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.15);}
+.sidebar-logo .logo-img{width:56px;height:56px;margin:0 auto .5rem;}
+.login-sigil:has(.logo-img){width:auto;height:auto;margin:0 auto 1rem;}

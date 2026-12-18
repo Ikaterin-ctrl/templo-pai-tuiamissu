@@ -1,6 +1,6 @@
 import { auth, db, ADMIN_EMAIL, MODO_DEMO } from "./firebase-config.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { GRUPOS_LIMPEZA, ehGira, ehDiaDeLimpeza, grupoDaSemana, paraIso, deIso, diasAte, textoDias } from "./agenda.js";
+import { emPausa, GRUPOS_LIMPEZA, ehGira, ehDiaDeLimpeza, grupoDaSemana, paraIso, deIso, diasAte, textoDias } from "./agenda.js";
 import * as FS from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ── Camada de dados ──────────────────────────────────────────
@@ -655,7 +655,8 @@ function renderEscalaGrupos() {
     linhas.push(`<li class="${i === 0 ? "agora" : ""}"><span>${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} · ${SEMANA_NOME[d.getDay()]}</span>
       <strong>Grupo ${escHtml(grupoDeLimpeza(iso))}</strong><small>${i === 0 ? textoDias(n) : ""}</small></li>`);
   }
-  el.innerHTML = `<div class="escala-card"><h2>Grupo da semana</h2>
+  const pausa = emPausa() ? `<p class="card-meta"><strong>Limpeza em pausa:</strong> a casa está fechada para o ano novo. A escala volta quando as giras voltarem.</p>` : "";
+  el.innerHTML = `<div class="escala-card"><h2>Grupo da semana</h2>${pausa}
     <p class="card-meta">Um grupo por semana, em revezamento: ${GRUPOS_LIMPEZA.map(escHtml).join(", ")}.</p>
     <ul class="escala-lista">${linhas.join("")}</ul></div>`;
 }

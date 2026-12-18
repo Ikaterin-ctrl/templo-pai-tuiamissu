@@ -40,6 +40,10 @@
     <path d="M9 2v14M6 5c0 0 0 4 3 6 3-2 3-6 3-6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/>
     <path d="M5 14c1-1 2-2 4-2s3 1 4 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/>
   </symbol>
+  <symbol id="ico-music" viewBox="0 0 18 18">
+    <path d="M7 14V4l7-1.5V12" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="5.5" cy="14" r="1.6" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="12.5" cy="12" r="1.6" stroke="currentColor" stroke-width="1.2" fill="none"/>
+  </symbol>
   <symbol id="ico-note" viewBox="0 0 18 18">
     <path d="M9 3a6 6 0 1 0 0 12A6 6 0 0 0 9 3z" stroke="currentColor" stroke-width="1.2" fill="none"/>
     <path d="M9 7v4M9 12.5v.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
@@ -95,7 +99,7 @@
 
       <span class="nav-section-label">Terreiro</span>
       <button class="nav-item" data-page="pontos">
-        <svg class="nav-icon" aria-hidden="true"><use href="#ico-note"/></svg>Pontos Cantados
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-music"/></svg>Pontos Cantados
       </button>
       <button class="nav-item" data-page="limpeza">
         <svg class="nav-icon" aria-hidden="true"><use href="#ico-broom"/></svg>Limpeza da Casa
@@ -994,20 +998,16 @@
       <span>Início</span>
     </button>
     <button class="bottom-nav-item" data-bpage="pontos">
-      <svg aria-hidden="true"><use href="#ico-note"/></svg>
+      <svg aria-hidden="true"><use href="#ico-music"/></svg>
       <span>Pontos</span>
-    </button>
-    <button class="bottom-nav-item" data-bpage="avisos">
-      <svg aria-hidden="true"><use href="#ico-note"/></svg>
-      <span>Avisos</span>
     </button>
     <button class="bottom-nav-item" data-bpage="orixas">
       <svg aria-hidden="true"><use href="#ico-wave"/></svg>
       <span>Orixás</span>
     </button>
-    <button class="bottom-nav-item" data-bpage="ervas">
-      <svg aria-hidden="true"><use href="#ico-leaf"/></svg>
-      <span>Ervas</span>
+    <button class="bottom-nav-item" data-bpage="ensinamentos">
+      <svg aria-hidden="true"><use href="#ico-book"/></svg>
+      <span>Ensinamentos</span>
     </button>
     <button class="bottom-nav-item" id="btn-bottom-mais" aria-haspopup="true" aria-expanded="false" aria-controls="bottom-mais-menu">
       <svg aria-hidden="true" viewBox="0 0 18 18" fill="none"><circle cx="4" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="14" cy="9" r="1.3" fill="currentColor"/></svg>
@@ -1025,8 +1025,11 @@
     <button class="bottom-mais-item" data-bpage="limpeza" role="menuitem">
       <svg class="nav-icon" aria-hidden="true"><use href="#ico-broom"/></svg> Limpeza
     </button>
-    <button class="bottom-mais-item" data-bpage="ensinamentos" role="menuitem">
-      <svg class="nav-icon" aria-hidden="true"><use href="#ico-book"/></svg> Ensinamentos
+    <button class="bottom-mais-item" data-bpage="avisos" role="menuitem">
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-bell"/></svg> Avisos
+    </button>
+    <button class="bottom-mais-item" data-bpage="ervas" role="menuitem">
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-leaf"/></svg> Ervas e banhos
     </button>
     <button class="bottom-mais-item" data-bpage="rezas" role="menuitem">
       <svg class="nav-icon" aria-hidden="true"><use href="#ico-prayer"/></svg> Rezas

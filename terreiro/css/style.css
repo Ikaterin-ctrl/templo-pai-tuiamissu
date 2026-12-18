@@ -1593,7 +1593,7 @@ body {
 }
 
 /* ── BOTTOM NAV — POPUP "MAIS" ── */
-.bottom-nav { position: relative; }
+/* a barra inferior é fixa (position: fixed acima); o popup se ancora nela */
 .bottom-mais-popup {
   position: absolute;
   bottom: calc(100% + 8px);
@@ -2056,3 +2056,10 @@ body:has(.modal-overlay.open){overflow:hidden;}
 [data-tipo="ponto"] .card-title + span{padding:.6rem .7rem;margin:-.6rem -.7rem 0 0;font-size:1.5rem !important;line-height:1;}
 .perfil-atalhos a{background:var(--surface,#fff);box-shadow:0 1px 2px rgba(0,0,0,.06);font-weight:600;}
 .sidebar-footer-user span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:9rem;}
+
+.bottom-nav-item span{font-size:.7rem;}
+.bottom-nav-item{min-height:56px;}
+#btn-bottom-mais.tem-aviso-novo::after{content:"";position:absolute;top:8px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#b3402a;}
+.bottom-mais-item{position:relative;min-height:48px;}
+.bottom-mais-item .contador-novo{position:static;margin-left:auto;}
+@media (max-width:900px){ .main-content{padding-bottom:6.5rem;} }

@@ -428,7 +428,8 @@ function marcarAvisosLidos() {
 }
 function atualizarContadorAvisos() {
   const n = _avisosLidos ? 0 : _idsAvisosNovos.size;
-  document.querySelectorAll('.nav-item[data-page="avisos"], .bottom-nav-item[data-bpage="avisos"]').forEach(el => {
+  document.getElementById("btn-bottom-mais")?.classList.toggle("tem-aviso-novo", n > 0);
+  document.querySelectorAll('.nav-item[data-page="avisos"], .bottom-mais-item[data-bpage="avisos"]').forEach(el => {
     el.querySelector(".contador-novo")?.remove();
     if (n) { const s = document.createElement("span"); s.className = "contador-novo"; s.textContent = n; s.setAttribute("aria-label", `${n} novos`); el.appendChild(s); }
   });

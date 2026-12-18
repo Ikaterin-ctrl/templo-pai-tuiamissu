@@ -1,6 +1,6 @@
 import { auth, db, ADMIN_EMAIL, MODO_DEMO } from "./firebase-config.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { emPausa, GRUPOS_LIMPEZA, ehGira, ehDiaDeLimpeza, grupoDaSemana, paraIso, deIso, diasAte, textoDias } from "./agenda.js";
+import { GRUPOS_LIMPEZA, paraIso, deIso, diasAte, textoDias } from "./agenda.js";
 import * as FS from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ── Camada de dados ──────────────────────────────────────────
@@ -555,21 +555,18 @@ const SEMANA_CURTA = ["D","S","T","Q","Q","S","S"];
 const SEMANA_NOME = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 
 // Grupo da limpeza numa data: um registro de limpeza com "grupo" naquela data tem prioridade sobre o revezamento.
-function grupoDeLimpeza(iso) {
-  const manual = _limpeza.find(l => l.data === iso && l.grupo);
-  return manual ? manual.grupo : grupoDaSemana(iso);
-}
+// (não há mais escala automática: giras e limpezas só aparecem quando alguém cadastra)
+(() => { const sel = document.getElementById("limpeza-grupo"); if (sel) GRUPOS_LIMPEZA.forEach(g => sel.add(new Option(g, g))); })();
 
 // O que acontece num dia: gira, limpeza (grupo da semana), dia de orixá/data sagrada e eventos cadastrados.
 function itensDoDia(iso) {
   const itens = [];
-  if (ehGira(iso)) itens.push({ k: "gira", t: "Gira" });
-  if (ehDiaDeLimpeza(iso)) itens.push({ k: "limpeza", t: "Limpeza: grupo " + grupoDeLimpeza(iso) });
+  _limpeza.filter(l => l.data === iso).forEach(l => itens.push({ k: "limpeza", t: l.grupo ? "Limpeza: grupo " + l.grupo : "Limpeza: " + l.tarefa }));
   const [, m, d] = iso.split("-");
   _datas.filter(x => x.data === `${d}/${m}`).forEach(x => itens.push({ k: "orixa", t: x.nome }));
   _eventos.filter(e => e.data === iso).forEach(e => {
-    if (categorizarTipoEvento(e.tipo) === "gira" && ehGira(iso)) return;   // já contada
-    itens.push({ k: categorizarTipoEvento(e.tipo) === "orixa" ? "orixa" : "evento", t: e.nome });
+    const cat = categorizarTipoEvento(e.tipo);
+    itens.push({ k: cat === "orixa" ? "orixa" : cat === "gira" ? "gira" : "evento", t: e.nome });
   });
   return itens;
 }
@@ -643,22 +640,17 @@ function renderCalendarioHome() {
   }));
 }
 
-// Escala da limpeza na tela "Limpeza da Casa": próximas semanas e o grupo de cada uma
+// Escala da limpeza: só o que foi cadastrado (tarefas de limpeza com grupo e data)
 function renderEscalaGrupos() {
   const el = document.getElementById("escala-grupos");
   if (!el) return;
-  const d = new Date(); d.setHours(0, 0, 0, 0);
-  while (!ehDiaDeLimpeza(paraIso(d))) d.setDate(d.getDate() + 1);
-  const linhas = [];
-  for (let i = 0; i < 8; i++, d.setDate(d.getDate() + 7)) {
-    const iso = paraIso(d), n = diasAte(iso);
-    linhas.push(`<li class="${i === 0 ? "agora" : ""}"><span>${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} · ${SEMANA_NOME[d.getDay()]}</span>
-      <strong>Grupo ${escHtml(grupoDeLimpeza(iso))}</strong><small>${i === 0 ? textoDias(n) : ""}</small></li>`);
-  }
-  const pausa = emPausa() ? `<p class="card-meta"><strong>Limpeza em pausa:</strong> a casa está fechada para o ano novo. A escala volta quando as giras voltarem.</p>` : "";
-  el.innerHTML = `<div class="escala-card"><h2>Grupo da semana</h2>${pausa}
-    <p class="card-meta">Um grupo por semana, em revezamento: ${GRUPOS_LIMPEZA.map(escHtml).join(", ")}.</p>
-    <ul class="escala-lista">${linhas.join("")}</ul></div>`;
+  const hoje = paraIso(new Date());
+  const lista = _limpeza.filter(l => l.grupo && l.data && l.data >= hoje).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 8);
+  const linhas = lista.map((l, i) => { const d = deIso(l.data);
+    return `<li class="${i === 0 ? "agora" : ""}"><span>${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} · ${SEMANA_NOME[d.getDay()]}</span>
+      <strong>Grupo ${escHtml(l.grupo)}</strong><small>${i === 0 ? textoDias(diasAte(l.data)) : ""}</small></li>`; });
+  el.innerHTML = `<div class="escala-card"><h2>Grupo da semana</h2>
+    ${linhas.length ? `<ul class="escala-lista">${linhas.join("")}</ul>` : `<p class="card-meta">Nenhuma limpeza marcada por enquanto. Quando a casa voltar, a escala aparece aqui.</p>`}</div>`;
 }
 
 function atualizarAgenda() { renderCalendarioHome(); renderEscalaGrupos(); renderHomeVoce(); }
@@ -723,12 +715,9 @@ function reduzirFoto(arquivo, lado = 256) {
 }
 
 function proximaLimpezaDoGrupo(grupo) {
-  const d = new Date(); d.setHours(0, 0, 0, 0);
-  while (!ehDiaDeLimpeza(paraIso(d))) d.setDate(d.getDate() + 1);
-  for (let i = 0; i < GRUPOS_LIMPEZA.length * 2; i++, d.setDate(d.getDate() + 7)) {
-    if (grupoDeLimpeza(paraIso(d)) === grupo) return paraIso(d);
-  }
-  return null;
+  const hoje = paraIso(new Date());
+  const l = _limpeza.filter(x => x.grupo === grupo && x.data && x.data >= hoje).sort((x, y) => x.data.localeCompare(y.data))[0];
+  return l ? l.data : null;
 }
 
 function abrirVerPonto(p) {
@@ -1587,14 +1576,7 @@ const NOME_GIRA_SEMANAL = "Gira de segunda";
 function eventosComGiras(semanas = 12) {
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const cadastradas = new Set(_eventos.filter(e => categorizarTipoEvento(e.tipo) === "gira").map(e => e.data));
-  const d = new Date(); d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + ((1 - d.getDay() + 7) % 7));   // próxima segunda (hoje, se for segunda)
-  const virtuais = [];
-  for (let i = 0; i < semanas; i++, d.setDate(d.getDate() + 7)) {
-    const data = iso(d);
-    if (!cadastradas.has(data)) virtuais.push({ id: "gira-" + data, nome: NOME_GIRA_SEMANAL, data, tipo: "Gira", desc: "", virtual: true });
-  }
-  return [..._eventos, ...virtuais].sort((a, b) => (a.data || "").localeCompare(b.data || ""));
+  return [..._eventos].sort((a, b) => (a.data || "").localeCompare(b.data || ""));
 }
 
 function renderCalendarioUnificado() {
@@ -1631,14 +1613,6 @@ function renderCalendarioUnificado() {
       });
     }
   });
-
-  // 3. Limpeza por grupo (revezamento semanal)
-  { const d = new Date(); d.setHours(0, 0, 0, 0);
-    while (!ehDiaDeLimpeza(paraIso(d))) d.setDate(d.getDate() + 1);
-    for (let i = 0; i < 12; i++, d.setDate(d.getDate() + 7)) {
-      const iso = paraIso(d);
-      unificados.push({ id: "grupo-" + iso, nome: "Limpeza: grupo " + grupoDeLimpeza(iso), data: iso, tipo: "Limpeza", categoriaCal: "limpeza", desc: "", editavel: false });
-    } }
 
   // Ordenar cronologicamente
   unificados.sort((a, b) => (a.data || "").localeCompare(b.data || ""));
@@ -1709,7 +1683,7 @@ function renderProximosEventos() {
   if (!giras.length) { el.innerHTML = `<p style="color:var(--muted);font-size:.875rem;">Sem giras marcadas.</p>`; return; }
   el.innerHTML = giras.map(ev => {
     const d = deIso(ev.data);
-    const limpa = ehDiaDeLimpeza(ev.data) ? `Limpeza: grupo ${escHtml(grupoDeLimpeza(ev.data))}` : "";
+    const limpa = "";
     return `<div class="gira-linha">
       <span class="gira-data"><b>${String(d.getDate()).padStart(2,"0")}</b>/${String(d.getMonth()+1).padStart(2,"0")}</span>
       <span class="gira-info"><strong>${escHtml(ev.nome)}</strong><small>${SEMANA_NOME[d.getDay()]} · ${textoDias(diasAte(ev.data))}${limpa ? " · " + limpa : ""}</small></span>
@@ -1840,7 +1814,7 @@ if (btnMinhasTarefas) {
 
 document.getElementById("btn-nova-limpeza").addEventListener("click", () => {
   document.getElementById("modal-limpeza-title").textContent = "Nova Tarefa de Limpeza";
-  ["limpeza-id","limpeza-tarefa","limpeza-resp","limpeza-obs"].forEach(id => document.getElementById(id).value = "");
+  ["limpeza-id","limpeza-tarefa","limpeza-resp","limpeza-obs","limpeza-grupo"].forEach(id => document.getElementById(id).value = "");
   document.getElementById("limpeza-data").value = ""; document.getElementById("limpeza-freq").value = "";
   openModal("modal-limpeza");
 });
@@ -1851,6 +1825,7 @@ document.getElementById("btn-salvar-limpeza").addEventListener("click", async ()
     tarefa: document.getElementById("limpeza-tarefa").value.trim(),
     resp:   document.getElementById("limpeza-resp").value.trim(),
     data:   document.getElementById("limpeza-data").value,
+    grupo:  document.getElementById("limpeza-grupo").value,
     freq:   document.getElementById("limpeza-freq").value,
     obs:    document.getElementById("limpeza-obs").value.trim(),
   };
@@ -1874,7 +1849,7 @@ function editarLimpeza(id) {
   const t = _limpeza.find(x => x.id === id); if (!t) return;
   document.getElementById("modal-limpeza-title").textContent = "Editar Tarefa";
   document.getElementById("limpeza-id").value = t.id; document.getElementById("limpeza-tarefa").value = t.tarefa;
-  document.getElementById("limpeza-resp").value = t.resp||""; document.getElementById("limpeza-data").value = t.data||"";
+  document.getElementById("limpeza-resp").value = t.resp||""; document.getElementById("limpeza-data").value = t.data||""; document.getElementById("limpeza-grupo").value = t.grupo||"";
   document.getElementById("limpeza-freq").value = t.freq||""; document.getElementById("limpeza-obs").value = t.obs||"";
   openModal("modal-limpeza");
 }

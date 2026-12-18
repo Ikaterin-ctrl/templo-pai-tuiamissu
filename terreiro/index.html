@@ -220,7 +220,11 @@
       successEl.textContent = "";
       try {
         await sendPasswordResetEmail(auth, email);
-        successEl.textContent = "Se este e-mail tiver conta, enviamos o link. Confira a caixa de entrada e o spam.";
+        successEl.textContent = "✓ E-mail enviado para " + email + ". Se ele não chegar em alguns minutos, olhe o spam e as promoções.";
+        successEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        btn.textContent = "E-mail enviado ✓";
+        setTimeout(() => { btn.disabled = false; btn.textContent = "Reenviar link de recuperação"; }, 8000);
+        return;
       } catch (err) {
         errorEl.textContent = "Não foi possível enviar agora. Confira a internet e tente de novo.";
       }

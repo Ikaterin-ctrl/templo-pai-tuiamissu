@@ -1,4 +1,4 @@
-const CACHE_NAME = 'terreiro-v52';
+const CACHE_NAME = 'terreiro-v53';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -59,6 +59,17 @@ self.addEventListener('fetch', (event) => {
   // O código do Firebase em gstatic.com/firebasejs ENTRA no cache, senão o app não abre sem internet.
   const url = event.request.url;
   if (event.request.method !== 'GET' || !url.startsWith('http') || url.includes('googleapis.com')) {
+    return;
+  }
+
+  // páginas e códigos do app: sempre a versão nova primeiro (o cache só serve se estiver sem internet)
+  if (event.request.mode === 'navigate' || /\.(html|js|css|json)(\?|$)/.test(url) && url.startsWith(self.location.origin)) {
+    event.respondWith(
+      fetch(event.request).then((r) => {
+        if (r && r.status === 200) { const cp = r.clone(); caches.open(CACHE_NAME).then((c) => c.put(event.request, cp)); }
+        return r;
+      }).catch(() => caches.match(event.request))
+    );
     return;
   }
 

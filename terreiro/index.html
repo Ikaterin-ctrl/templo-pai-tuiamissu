@@ -28,13 +28,6 @@
       <h1>Templo Pai Tuiamissu</h1>
       <p class="subtitle">Umbanda Sagrada &mdash; Acesso Restrito</p>
 
-      <div id="aviso-visita" hidden>
-        <p class="aviso-visita-titulo">O login está desativado por enquanto</p>
-        <p>Neste momento qualquer pessoa pode entrar, só para conhecer e testar o app. Depois, quando tudo estiver pronto, o acesso será só para quem estiver registrado na corrente, com e-mail e senha.</p>
-        <p>Por enquanto o app só mostra o conteúdo: não dá para publicar nem editar nada.</p>
-        <a class="btn btn-primary btn-full" id="btn-entrar-visita" href="dashboard.html">Entrar</a>
-      </div>
-
       <div class="login-tabs" role="tablist" aria-label="Tipo de acesso">
         <button class="login-tab active" role="tab" aria-selected="true"
                 aria-controls="tab-login" id="btn-tab-login">Entrar</button>
@@ -102,15 +95,7 @@
   </div>
 
   <script type="module">
-    import { auth, db, MODO_DEMO } from "./js/firebase-config.js";
-    if (MODO_DEMO) {   // login desligado por enquanto: mostra o aviso e um botão Entrar
-      document.getElementById("aviso-visita").hidden = false;
-      document.querySelector(".login-tabs").hidden = true;
-      document.getElementById("tab-login").hidden = true;
-      document.getElementById("tab-solicitar").hidden = true;
-      document.querySelector(".subtitle").textContent = "Umbanda Sagrada";
-      document.getElementById("btn-entrar-visita").addEventListener("click", () => { try { sessionStorage.setItem("terreiro_mostrar_instalar", "1"); } catch (e) {} });
-    }
+    import { auth, db } from "./js/firebase-config.js";
     import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";

@@ -282,12 +282,14 @@ function aplicarTema(tema) {
   document.querySelectorAll(".theme-toggle-btn").forEach(b => {
     const t = escuro ? "Mudar para o modo dia" : "Mudar para o modo noite";
     b.setAttribute("aria-label", t); b.title = t;
+    if (b.id === "theme-toggle-desktop") { let tx = b.querySelector(".tema-texto"); if (!tx) { tx = document.createElement("span"); tx.className = "tema-texto"; tx.style.marginLeft = ".4rem"; b.appendChild(tx); } tx.textContent = escuro ? "Modo dia" : "Modo noite"; }
   });
 }
 initTema();
 
 // ── Sidebar / nav & Bottom Bar ──────────────────────────────
 document.getElementById("logout-btn").addEventListener("click", () => {
+  if (!confirm("Sair da sua conta neste aparelho?")) return;
   signOut(auth).then(() => (window.location.href = "index.html"));
 });
 document.getElementById("btn-perfil").addEventListener("click", () => navegarPara("perfil"));
@@ -306,6 +308,7 @@ function navegarPara(pageName) {
   document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
   const target = document.getElementById("page-" + pageName);
   if (target) target.classList.add("active");
+  window.scrollTo({ top: 0 });
   document.getElementById("sidebar").classList.remove("open");
   document.getElementById("sidebar-overlay").classList.remove("open");
   const menuBtn = document.getElementById("menu-toggle");
@@ -540,7 +543,7 @@ function editarAviso(id) {
 }
 async function deletarAviso(id) {
   const a = _avisos.find(x => x.id === id);
-  if (!a || !confirm(`Excluir o aviso "${a.titulo}"?`)) return;
+  if (!a || !confirm(`Excluir o aviso "${a.titulo}"? Não dá para desfazer.`)) return;
   await deleteDoc(doc(db, "avisos", id)); await loadAvisos();
 }
 
@@ -551,7 +554,7 @@ async function deletarAviso(id) {
 let _emBreveAberto = false;
 let _mesCal = (() => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d; })();
 const MESES_CAL = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
-const SEMANA_CURTA = ["D","S","T","Q","Q","S","S"];
+const SEMANA_CURTA = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 const SEMANA_NOME = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 
 // Grupo da limpeza numa data: um registro de limpeza com "grupo" naquela data tem prioridade sobre o revezamento.
@@ -736,6 +739,13 @@ function abrirVerPonto(p) {
 }
 
 const _pastasAbertas = new Set();
+function avisoSalvo() {
+  let t = document.getElementById("aviso-salvo");
+  if (!t) { t = document.createElement("div"); t.id = "aviso-salvo"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite"); document.body.appendChild(t); }
+  t.textContent = "Salvo ✓"; t.classList.add("on");
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 1800);
+}
+
 function renderPerfil() {
   const el = document.getElementById("perfil-conteudo");
   if (!el) return;
@@ -813,8 +823,9 @@ function renderPerfil() {
   document.getElementById("perfil-nome").addEventListener("change", (e) => {
     const v = e.target.value.trim(); localStorage.setItem(CHAVE_NOME, v);
     if (v) document.getElementById("user-name").textContent = v;
+    avisoSalvo();
   });
-  document.getElementById("perfil-grupo").addEventListener("change", (e) => { localStorage.setItem(CHAVE_GRUPO, e.target.value); renderPerfil(); });
+  document.getElementById("perfil-grupo").addEventListener("change", (e) => { localStorage.setItem(CHAVE_GRUPO, e.target.value); renderPerfil(); avisoSalvo(); });
   el.querySelectorAll("[data-ponto]").forEach(b => b.addEventListener("click", () => { const p = _pontos.find(x => x.id === b.dataset.ponto); if (p) abrirVerPonto(p); }));
   el.querySelectorAll("[data-tirar]").forEach(b => b.addEventListener("click", () => { const [pa, po] = b.dataset.tirar.split("|"); alternarNaPasta(pa, po); }));
   el.querySelectorAll("details[data-pasta-det]").forEach(d => d.addEventListener("toggle", () => { d.open ? _pastasAbertas.add(d.dataset.pastaDet) : _pastasAbertas.delete(d.dataset.pastaDet); }));
@@ -1145,7 +1156,7 @@ document.getElementById("btn-editar-orixa-detalhe").addEventListener("click", ()
   openModal("modal-orixa");
 });
 document.getElementById("btn-deletar-orixa-detalhe").addEventListener("click", async () => {
-  if (!_orixaAtivo || !confirm(`Excluir Orixá "${_orixaAtivo.nome}"?`)) return;
+  if (!_orixaAtivo || !confirm(`Excluir "${_orixaAtivo.nome}"? Não dá para desfazer.`)) return;
   await deleteDoc(doc(db, "orixas", _orixaAtivo.id)); await loadOrixas();
 });
 
@@ -1227,7 +1238,7 @@ function editarData(id) {
 }
 async function deletarData(id) {
   const d = _datas.find(x => x.id === id);
-  if (!d || !confirm(`Excluir "${d.nome}"?`)) return;
+  if (!d || !confirm(`Excluir "${d.nome}"? Não dá para desfazer.`)) return;
   await deleteDoc(doc(db, "datasagradas", id)); await loadDatas();
 }
 
@@ -1542,7 +1553,7 @@ document.getElementById("btn-editar-ponto-modal").addEventListener("click", () =
   closeModal("modal-ver-ponto"); openModal("modal-ponto");
 });
 document.getElementById("btn-deletar-ponto-modal").addEventListener("click", async () => {
-  if (!_pontoAtivo || !confirm(`Excluir "${_pontoAtivo.titulo}"?`)) return;
+  if (!_pontoAtivo || !confirm(`Excluir "${_pontoAtivo.titulo}"? Não dá para desfazer.`)) return;
   await deleteDoc(doc(db, "pontos", _pontoAtivo.id)); closeModal("modal-ver-ponto"); await loadPontos();
 });
 
@@ -1719,7 +1730,7 @@ function editarEvento(id) {
 }
 async function deletarEvento(id) {
   const ev = _eventos.find(x => x.id === id);
-  if (!ev || !confirm(`Excluir "${ev.nome}"?`)) return;
+  if (!ev || !confirm(`Excluir "${ev.nome}"? Não dá para desfazer.`)) return;
   await deleteDoc(doc(db, "eventos", id)); await loadEventos();
 }
 
@@ -1855,7 +1866,7 @@ function editarLimpeza(id) {
 }
 async function deletarLimpeza(id) {
   const t = _limpeza.find(x => x.id === id);
-  if (!t || !confirm(`Excluir "${t.tarefa}"?`)) return;
+  if (!t || !confirm(`Excluir "${t.tarefa}"? Não dá para desfazer.`)) return;
   await deleteDoc(doc(db, "limpeza", id)); await loadLimpeza();
 }
 
@@ -2010,7 +2021,7 @@ document.getElementById("btn-editar-ensinamento-modal").addEventListener("click"
   closeModal("modal-ver-ensinamento"); openModal("modal-ensinamento");
 });
 document.getElementById("btn-deletar-ensinamento-modal").addEventListener("click", async () => {
-  if (!_ensinamentoAtivo || !confirm(`Excluir "${_ensinamentoAtivo.titulo}"?`)) return;
+  if (!_ensinamentoAtivo || !confirm(`Excluir "${_ensinamentoAtivo.titulo}"? Não dá para desfazer.`)) return;
   await deleteDoc(doc(db, "ensinamentos", _ensinamentoAtivo.id)); closeModal("modal-ver-ensinamento"); await loadEnsinamentos();
 });
 
@@ -2191,7 +2202,7 @@ document.getElementById("btn-editar-erva-modal").addEventListener("click", () =>
   document.getElementById("erva-obs").value = e.obs||""; closeModal("modal-ver-erva"); openModal("modal-erva");
 });
 document.getElementById("btn-deletar-erva-modal").addEventListener("click", async () => {
-  if (!_ervaAtiva || !confirm(`Excluir "${_ervaAtiva.nome}"?`)) return;
+  if (!_ervaAtiva || !confirm(`Excluir "${_ervaAtiva.nome}"? Não dá para desfazer.`)) return;
   await deleteDoc(doc(db, "ervas", _ervaAtiva.id)); closeModal("modal-ver-erva"); await loadErvas();
 });
 
@@ -2273,7 +2284,7 @@ document.getElementById("btn-editar-reza-modal").addEventListener("click", () =>
   closeModal("modal-ver-reza"); openModal("modal-reza");
 });
 document.getElementById("btn-deletar-reza-modal").addEventListener("click", async () => {
-  if (!_rezaAtiva || !confirm(`Excluir "${_rezaAtiva.titulo}"?`)) return;
+  if (!_rezaAtiva || !confirm(`Excluir "${_rezaAtiva.titulo}"? Não dá para desfazer.`)) return;
   await deleteDoc(doc(db, "rezas", _rezaAtiva.id)); closeModal("modal-ver-reza"); await loadRezas();
 });
 
@@ -2502,107 +2513,87 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-document.getElementById("global-search-input")?.addEventListener("input", (e) => {
-  const query = e.target.value.toLowerCase().trim();
+// Busca: sem acento e sem maiúsculas; o resultado "mais igual" ao que foi digitado vem primeiro
+const semAcento = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function pontuar(q, titulo, ...outros) {
+  const t = semAcento(titulo);
+  if (t === q) return 100;
+  if (t.startsWith(q)) return 80;
+  if (t.split(/\s+/).some(w => w.startsWith(q))) return 70;
+  if (t.includes(q)) return 60;
+  if (outros.slice(0, 2).some(o => semAcento(o).includes(q))) return 40;
+  if (outros.some(o => semAcento(o).includes(q))) return 20;
+  return 0;
+}
+function abrirEnsinamentoPorBusca(e) {
+  closeModal("modal-global-search");
+  navegarPara("ensinamentos");
+  _ensCategoria = e.categoria || ""; _ensLimite = 5000;
+  const box = document.getElementById("search-ensinamentos"); if (box) box.value = "";
+  filtrarEnsinamentos();
+  setTimeout(() => document.querySelector(`#lista-ensinamentos [data-id="${CSS.escape(e.id)}"]`)?.click(), 200);
+}
+
+document.getElementById("global-search-input")?.addEventListener("input", (ev) => {
+  const query = semAcento(ev.target.value).trim();
   const resContainer = document.getElementById("global-search-results");
   if (!resContainer) return;
-
   if (query.length < 2) {
     resContainer.innerHTML = `<p style="color:var(--muted); font-size:0.875rem; text-align:center; padding:1.5rem 0;">Digite ao menos 2 letras para pesquisar...</p>`;
     return;
   }
-
   const results = [];
+  const add = (pts, r) => { if (pts > 0) results.push({ ...r, pts }); };
 
-  // 1. Pontos
-  (_pontos || []).forEach(p => {
-    if ((p.titulo||"").toLowerCase().includes(query) || (p.letra||"").toLowerCase().includes(query) || (p.orixa||"").toLowerCase().includes(query)) {
-      results.push({ tipo: "Ponto Cantado", titulo: p.titulo, subtitulo: p.orixa || p.linha, item: p, handler: () => {
-        closeModal("modal-global-search");
-        _pontoAtivo = p;
-        document.getElementById("ver-ponto-titulo").textContent = p.titulo;
-        document.getElementById("ver-ponto-orixa").textContent = p.orixa||"";
-        document.getElementById("ver-ponto-linha").textContent = p.linha ? "Linha: "+p.linha : "";
-        document.getElementById("ver-ponto-letra").textContent = p.letra||"";
-        document.getElementById("ver-ponto-obs").textContent = p.obs ? "Obs: "+p.obs : "";
-        openModal("modal-ver-ponto");
-      }});
-    }
-  });
-
-  // 2. Orixás
-  (_orixas || []).forEach(o => {
-    if ((o.nome||"").toLowerCase().includes(query) || (o.saudacao||"").toLowerCase().includes(query) || (o.dominios||"").toLowerCase().includes(query)) {
-      results.push({ tipo: "Orixá", titulo: o.nome, subtitulo: o.saudacao || o.dominios, item: o, handler: () => {
-        closeModal("modal-global-search");
-        navegarPara("orixas");
-        const btn = document.querySelector(`.orixa-tab-btn[data-id="${o.id}"]`);
-        if (btn) btn.click();
-      }});
-    }
-  });
-
-  // 3. Ervas
-  (_ervas || []).forEach(ev => {
-    if ((ev.nome||"").toLowerCase().includes(query) || (ev.ingredientes||"").toLowerCase().includes(query) || (ev.categoria||"").toLowerCase().includes(query)) {
-      results.push({ tipo: "Erva / Banho", titulo: ev.nome, subtitulo: ev.categoria || ev.orixa, item: ev, handler: () => {
-        closeModal("modal-global-search");
-        _ervaAtiva = ev;
-        document.getElementById("ver-erva-nome").textContent = ev.nome;
-        document.getElementById("ver-erva-meta").textContent = [ev.categoria, ev.orixa].filter(Boolean).join(" · ");
-        document.getElementById("ver-erva-ingredientes").textContent = ev.ingredientes||"—";
-        document.getElementById("ver-erva-modo").textContent = ev.modo||"—";
-        document.getElementById("ver-erva-obs").textContent = ev.obs||"";
-        openModal("modal-ver-erva");
-      }});
-    }
-  });
-
-  // 4. Rezas
-  (_rezas || []).forEach(r => {
-    if ((r.titulo||"").toLowerCase().includes(query) || (r.texto||"").toLowerCase().includes(query)) {
-      results.push({ tipo: "Reza / Oração", titulo: r.titulo, subtitulo: r.categoria || r.orixa, item: r, handler: () => {
-        closeModal("modal-global-search");
-        _rezaAtiva = r;
-        document.getElementById("ver-reza-titulo").textContent = r.titulo;
-        document.getElementById("ver-reza-meta").textContent = [r.categoria, r.orixa].filter(Boolean).join(" · ");
-        document.getElementById("ver-reza-texto").textContent = r.texto||"—";
-        document.getElementById("ver-reza-ocasiao").textContent = r.ocasiao ? "Quando usar: "+r.ocasiao : "";
-        openModal("modal-ver-reza");
-      }});
-    }
-  });
-
-  // 5. Eventos / Giras
-  (_eventos || []).forEach(ev => {
-    if ((ev.nome||"").toLowerCase().includes(query) || (ev.desc||"").toLowerCase().includes(query)) {
-      results.push({ tipo: "Evento / Gira", titulo: ev.nome, subtitulo: `${ev.data ? formatarData(ev.data) : ''} · ${ev.tipo||''}`, item: ev, handler: () => {
-        closeModal("modal-global-search");
-        navegarPara("dashboard");
-      }});
-    }
-  });
+  (_orixas || []).forEach(o => add(pontuar(query, o.nome, o.saudacao, o.dominios) + 5, { tipo: "Orixá", titulo: o.nome, subtitulo: o.saudacao || o.dominios, handler: () => {
+    closeModal("modal-global-search"); navegarPara("orixas"); abrirOrixa(o);
+  }}));
+  (_ervas || []).forEach(ev => add(pontuar(query, ev.nome, ev.categoria, ev.ingredientes), { tipo: "Erva / Banho", titulo: ev.nome, subtitulo: ev.categoria || ev.orixa, handler: () => {
+    closeModal("modal-global-search");
+    _ervaAtiva = ev;
+    document.getElementById("ver-erva-nome").textContent = ev.nome;
+    document.getElementById("ver-erva-meta").textContent = [ev.categoria, ev.orixa].filter(Boolean).join(" · ");
+    document.getElementById("ver-erva-ingredientes").textContent = ev.ingredientes||"—";
+    document.getElementById("ver-erva-modo").textContent = ev.modo||"—";
+    document.getElementById("ver-erva-obs").textContent = ev.obs||"";
+    openModal("modal-ver-erva");
+  }}));
+  (_pontos || []).forEach(p => add(pontuar(query, p.titulo, p.orixa, p.linha, p.letra), { tipo: "Ponto Cantado", titulo: p.titulo, subtitulo: p.orixa || p.linha, handler: () => {
+    closeModal("modal-global-search"); abrirVerPonto(p);
+  }}));
+  (_rezas || []).forEach(r => add(pontuar(query, r.titulo, r.categoria, r.texto), { tipo: "Reza / Oração", titulo: r.titulo, subtitulo: r.categoria || r.orixa, handler: () => {
+    closeModal("modal-global-search");
+    _rezaAtiva = r;
+    document.getElementById("ver-reza-titulo").textContent = r.titulo;
+    document.getElementById("ver-reza-meta").textContent = [r.categoria, r.orixa].filter(Boolean).join(" · ");
+    document.getElementById("ver-reza-texto").textContent = r.texto||"—";
+    document.getElementById("ver-reza-ocasiao").textContent = r.ocasiao ? "Quando usar: "+r.ocasiao : "";
+    openModal("modal-ver-reza");
+  }}));
+  (_ensinamentos || []).forEach(e => add(pontuar(query, e.titulo, e.categoria, e.conteudo) - 5, { tipo: "Ensinamento", titulo: e.titulo, subtitulo: e.categoria, handler: () => abrirEnsinamentoPorBusca(e) }));
+  (_eventos || []).forEach(ev => add(pontuar(query, ev.nome, ev.desc), { tipo: "Evento / Gira", titulo: ev.nome, subtitulo: `${ev.data ? formatarData(ev.data) : ''} · ${ev.tipo||''}`, handler: () => {
+    closeModal("modal-global-search"); navegarPara("dashboard");
+  }}));
 
   if (!results.length) {
-    resContainer.innerHTML = `<p style="color:var(--muted); font-size:0.875rem; text-align:center; padding:1.5rem 0;">Nenhum resultado encontrado para "<strong>${query}</strong>".</p>`;
+    resContainer.innerHTML = `<p style="color:var(--muted); font-size:0.875rem; text-align:center; padding:1.5rem 0;">Nenhum resultado encontrado para "<strong>${escHtml(ev.target.value.trim())}</strong>".</p>`;
     return;
   }
-
-  resContainer.innerHTML = results.slice(0, 15).map((r, idx) => `
-    <div class="global-search-item" data-idx="${idx}">
+  results.sort((x, y) => y.pts - x.pts);
+  const topo = results.slice(0, 15);
+  resContainer.innerHTML = topo.map((r, idx) => `
+    <div class="global-search-item" role="button" tabindex="0" data-idx="${idx}">
       <div class="global-search-item-info">
-        <strong>${r.titulo}</strong>
-        <span>${r.subtitulo || ''}</span>
+        <strong>${escHtml(r.titulo)}</strong>
+        <span>${escHtml(r.subtitulo || '')}</span>
       </div>
       <span class="global-search-item-badge">${r.tipo}</span>
     </div>
   `).join("");
-
   resContainer.querySelectorAll(".global-search-item").forEach(itemEl => {
-    itemEl.addEventListener("click", () => {
-      const idx = parseInt(itemEl.dataset.idx, 10);
-      if (results[idx] && results[idx].handler) results[idx].handler();
-    });
+    const abrir = () => { const r = topo[parseInt(itemEl.dataset.idx, 10)]; if (r?.handler) r.handler(); };
+    itemEl.addEventListener("click", abrir);
+    itemEl.addEventListener("keydown", (k) => { if (k.key === "Enter") abrir(); });
   });
 });
 

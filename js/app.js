@@ -292,7 +292,7 @@ document.getElementById("logout-btn").addEventListener("click", () => {
   if (!confirm("Sair da sua conta neste aparelho?")) return;
   signOut(auth).then(() => (window.location.href = "index.html"));
 });
-document.getElementById("btn-perfil").addEventListener("click", () => navegarPara("perfil"));
+document.getElementById("btn-perfil")?.addEventListener("click", () => navegarPara("perfil"));
 document.getElementById("btn-notif").addEventListener("click", () => { window.location.href = "perfil.html"; });
 
 function navegarPara(pageName) {
@@ -477,7 +477,7 @@ function renderAvisos() {
   const el = document.getElementById("lista-avisos");
   if (el) {
     el.innerHTML = _avisos.length ? _avisos.map(a => cardAviso(a, true)).join("")
-      : `<div class="empty-state"><p>Nenhum aviso por enquanto.</p></div>`;
+      : `<div class="empty-state"><p>Nenhum aviso por enquanto.</p>${podeAvisar() ? `<button type="button" class="btn btn-primary" id="btn-aviso-vazio">Publicar o primeiro aviso</button>` : ""}</div>`;
     el.querySelectorAll("[data-edit-aviso]").forEach(b => b.addEventListener("click", () => editarAviso(b.dataset.editAviso)));
     el.querySelectorAll("[data-del-aviso]").forEach(b => b.addEventListener("click", () => deletarAviso(b.dataset.delAviso)));
   }
@@ -499,6 +499,7 @@ function renderAvisos() {
   atualizarContadorAvisos();
 }
 
+document.addEventListener("click", (e) => { if (e.target.closest("#btn-aviso-vazio")) document.getElementById("btn-novo-aviso")?.click(); });
 document.getElementById("btn-novo-aviso")?.addEventListener("click", () => {
   document.getElementById("modal-aviso-title").textContent = "Novo aviso";
   document.getElementById("aviso-id").value = "";
@@ -701,7 +702,6 @@ function renderHomeVoce() {
     else { navegarPara("ensinamentos"); setTimeout(() => document.querySelector(`#lista-ensinamentos [data-id="${ult.id}"]`)?.click(), 150); }
   });
 }
-document.querySelectorAll(".home-atalho[data-ir]").forEach(b => b.addEventListener("click", () => navegarPara(b.dataset.ir)));
 
 
 // ══════════════════════════════════════════════════
@@ -1175,6 +1175,8 @@ async function loadDatas() {
   const snap = await getDocs(query(collection(db, "datasagradas"), orderBy("criadoEm", "desc")));
   _datas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   _datas.forEach(x => { if (/^Ano Novo de Umbanda/i.test(x.nome || "")) x.nome = "Ano Novo"; });   // nome mostrado: só "Ano Novo"
+  secaoVazia("datas", !_datas.length);
+  const bl = document.getElementById("btn-limpar-datas"); if (bl) bl.hidden = !(_isAdmin && _datas.length);
   renderDatas();
   atualizarAgenda();
 }
@@ -1190,6 +1192,7 @@ function renderDatas() {
   if (!_datas.length) { el.innerHTML = `<div class="empty-state"><p>Nenhuma data sagrada cadastrada ainda.</p></div>`; return; }
   const grupos = {};
   _datas.forEach(d => { const mes = parseMes(d.data); if (!grupos[mes]) grupos[mes] = []; grupos[mes].push(d); });
+  Object.values(grupos).forEach(l => l.sort((x, y) => (parseInt(String(x.data).split("/")[0], 10) || 0) - (parseInt(String(y.data).split("/")[0], 10) || 0)));   // dentro do mês, pelo dia
   el.innerHTML = Object.keys(grupos).map(Number).sort((a,b)=>a-b).map(mes => `
     <div class="datas-mes-grupo">
       <div class="datas-mes-titulo">${mes <= 12 ? MESES[mes-1] : "Sem mês definido"}</div>
@@ -1201,9 +1204,9 @@ function renderDatas() {
             <span>${[d.orixa, d.santo, d.tipo].filter(Boolean).join(" · ")}</span>
             ${d.desc ? `<p style="font-size:0.875rem;color:var(--muted);margin-top:.2rem;">${d.desc}</p>` : ""}
           </div>
-          ${_isAdmin ? `<div class="data-actions">
-            <button class="btn btn-secondary" style="font-size:0.875rem;padding:.3rem .55rem;" data-edit-dt="${d.id}">Editar</button>
-            <button class="btn btn-danger" style="font-size:0.875rem;padding:.3rem .55rem;" data-del-dt="${d.id}">✕</button>
+          ${_isAdmin ? `<div class="data-actions data-acoes-claras">
+            <button class="btn btn-secondary" data-edit-dt="${d.id}">Editar</button>
+            <button class="btn btn-secondary btn-apagar" data-del-dt="${d.id}">Apagar</button>
           </div>` : ""}
         </div>
       `).join("")}
@@ -1213,6 +1216,15 @@ function renderDatas() {
   el.querySelectorAll("[data-del-dt]").forEach(btn => btn.addEventListener("click", () => deletarData(btn.dataset.delDt)));
 }
 
+document.getElementById("btn-limpar-datas")?.addEventListener("click", async () => {
+  const n = _datas.length; if (!n) return;
+  if (!confirm(`Apagar as ${n} datas sagradas? Elas somem do app para todos e não dá para desfazer. Depois você cadastra as suas em "+ Nova Data".`)) return;
+  if (!confirm("Tem certeza? Esta é a última confirmação.")) return;
+  const b = document.getElementById("btn-limpar-datas"); b.disabled = true; b.textContent = "Apagando...";
+  try { for (const d of [..._datas]) await deleteDoc(doc(db, "datasagradas", d.id)); } catch (e) { alert("Parou no meio: " + (e.code || e.message) + ". Toque de novo para continuar."); }
+  b.disabled = false; b.textContent = "Apagar todas as datas";
+  await loadDatas();
+});
 document.getElementById("btn-nova-data").addEventListener("click", () => {
   document.getElementById("modal-data-title").textContent = "Nova Data Sagrada";
   ["data-id","data-nome","data-data","data-santo","data-desc"].forEach(id => document.getElementById(id).value = "");

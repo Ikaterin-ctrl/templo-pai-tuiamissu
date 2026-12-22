@@ -147,7 +147,7 @@ const DATAS_SAGRADAS = [
   { nome:"Dia de Cosme e Damião / Ibejis", data:"27/09", orixa:"Umbanda (Geral)", santo:"Santos Cosme e Damião", tipo:"Data Católica", desc:"Dia das crianças espirituais (Ibejis / Erês). Doce é distribuído." },
   { nome:"Finados — Dia dos Eguns", data:"02/11", orixa:"Iansã", santo:"", tipo:"Data da Umbanda", desc:"Dia de homenagear os Eguns (espíritos ancestrais) e pedir proteção a Iansã." },
   { nome:"Dia de Oxumaré", data:"24/08", orixa:"Oxumaré", santo:"São Bartolomeu", tipo:"Dia de Orixá", desc:"Dia do Orixá do arco-íris. Oferendas coloridas e mel." },
-  { nome:"Ano Novo de Umbanda — Virada", data:"31/12", orixa:"Umbanda (Geral)", santo:"", tipo:"Data da Umbanda", desc:"A virada do ano é muito importante na Umbanda. Banho de ervas, roupas brancas e agradecimento pelos ciclos encerrados." }
+  { nome:"Ano Novo", data:"31/12", orixa:"Umbanda (Geral)", santo:"", tipo:"Data da Umbanda", desc:"A virada do ano é muito importante na Umbanda. Banho de ervas, roupas brancas e agradecimento pelos ciclos encerrados." }
 ];
 
 const REZAS = [

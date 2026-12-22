@@ -147,9 +147,9 @@ function abrirBoasVindas(chave) {
   let passo = 1;
   const mostrar = () => {
     document.querySelectorAll("#modal-boasvindas .bv-passo").forEach(d => d.hidden = Number(d.dataset.passo) !== passo);
-    document.getElementById("bv-passos").textContent = "Passo " + passo + " de 3";
-    document.getElementById("bv-proximo").textContent = passo === 3 ? "Concluir" : "Continuar";
-    document.getElementById("bv-pular").hidden = passo === 3;
+    document.getElementById("bv-passos").textContent = "Passo " + passo + " de 2";
+    document.getElementById("bv-proximo").textContent = passo === 2 ? "Concluir" : "Continuar";
+    document.getElementById("bv-pular").hidden = passo === 2;
   };
   const concluir = () => {
     localStorage.setItem(chave, "1"); closeModal("modal-boasvindas");
@@ -160,9 +160,8 @@ function abrirBoasVindas(chave) {
     const nome = nomeEl.value.trim(); if (nome) { localStorage.setItem("terreiro_meu_nome", nome); document.getElementById("user-name").textContent = nome; }
     localStorage.setItem("terreiro_meu_grupo", grupoEl.value);
   };
-  document.getElementById("bv-proximo").onclick = () => { if (passo === 1) salvar(); if (passo === 3) { concluir(); return; } passo++; mostrar(); };
+  document.getElementById("bv-proximo").onclick = () => { if (passo === 1) salvar(); if (passo === 2) { concluir(); return; } passo++; mostrar(); };
   document.getElementById("bv-pular").onclick = () => { if (passo === 1) salvar(); passo++; mostrar(); };
-  document.getElementById("bv-ativar-push").onclick = () => ativarAvisosNoCelular("bv-push-msg");
   mostrar(); openModal("modal-boasvindas");
 }
 async function ativarAvisosNoCelular(idMsg) {
@@ -314,6 +313,7 @@ function navegarPara(pageName) {
   document.getElementById("sidebar-overlay").classList.remove("open");
   const menuBtn = document.getElementById("menu-toggle");
   if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
+  document.getElementById("nav-consulta")?.toggleAttribute("open", document.getElementById("nav-consulta").open || !!document.querySelector('#nav-consulta .nav-item.active'));
   if (pageName === "perfil") renderPerfil();
   if (pageName === "velas") renderVelas();
   if (pageName === "avisos") marcarAvisosLidos();
@@ -747,10 +747,10 @@ function abrirVerPonto(p) {
 }
 
 const _pastasAbertas = new Set();
-function avisoSalvo() {
+function avisoSalvo(msg) {
   let t = document.getElementById("aviso-salvo");
   if (!t) { t = document.createElement("div"); t.id = "aviso-salvo"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite"); document.body.appendChild(t); }
-  t.textContent = "Salvo ✓"; t.classList.add("on");
+  t.textContent = typeof msg === "string" ? msg : "Salvo ✓"; t.classList.add("on");
   clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 1800);
 }
 
@@ -775,10 +775,8 @@ function renderPerfil() {
       <div class="perfil-conta-botoes">
         ${_isAdmin ? `<a class="btn btn-primary" href="admin.html">Painel de gestão: aprovar acessos e membros</a>` : ""}
         <a class="btn btn-secondary" href="perfil.html">Minha conta: senha, e-mail, telefone</a>
-        <button type="button" class="btn btn-secondary" id="perfil-push">Avisos no celular</button>
         <button type="button" class="btn btn-secondary" id="perfil-instalar">Como instalar o app no celular</button>
       </div>
-      <p class="card-meta" id="perfil-push-msg" role="status"></p>
     </div>`;
   el.innerHTML = blocoConta + `
     <div class="perfil-bloco perfil-foto-bloco">
@@ -854,7 +852,6 @@ function renderPerfil() {
   });
   document.getElementById("perfil-foto-tirar")?.addEventListener("click", () => { localStorage.removeItem(CHAVE_FOTO); renderPerfil(); });
   document.getElementById("perfil-ver-pontos").addEventListener("click", () => navegarPara("pontos"));
-  document.getElementById("perfil-push")?.addEventListener("click", () => ativarAvisosNoCelular("perfil-push-msg"));
   document.getElementById("perfil-instalar")?.addEventListener("click", () => mostrarInstalar(true));
 }
 
@@ -1345,13 +1342,20 @@ function renderPontos(lista) {
     <div class="card" style="cursor:pointer;" data-id="${p.id}" data-tipo="ponto">
       <div style="display:flex; justify-content:space-between; align-items:flex-start;">
         <div class="card-title">${p.titulo}</div>
-        <span style="color:${isFav ? '#2f4a3a' : 'var(--muted)'}; font-size:1.15rem;">${isFav ? '★' : '☆'}</span>
+        <button type="button" class="ponto-star${isFav ? " on" : ""}" data-star="${escHtml(p.id)}" aria-label="${isFav ? "Gerenciar pastas deste ponto" : "Guardar ponto"}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
       </div>
       <div class="card-meta">${[p.orixa, p.linha].filter(Boolean).join(" · ")}</div>
       <div class="ponto-letra">${(p.letra||"").substring(0,120)}${(p.letra||"").length>120?"...":""}</div>
     </div>
   `}).join("");
 
+  el.querySelectorAll("[data-star]").forEach(b => b.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const p = _pontos.find(x => x.id === b.dataset.star); if (!p) return;
+    if (getFavPontos().includes(p.id)) { _pontoAtivo = p; document.getElementById("pastas-ponto").textContent = p.titulo; openModal("modal-pastas"); renderListaPastasModal(); return; }
+    const pasta = getPastas()[0]; if (!pasta) return;
+    alternarNaPasta(pasta.id, p.id); avisoSalvo("Guardado em " + pasta.nome + " ✓");
+  }));
   el.querySelectorAll("[data-tipo='ponto']").forEach(card => {
     card.addEventListener("click", () => {
       const p = _pontos.find(x => x.id === card.dataset.id); if (!p) return;
@@ -2643,10 +2647,10 @@ const TOUR = [
   { page: "ensinamentos", t: "Ensinamentos", x: "Os textos vêm organizados por categoria. “Ensinamentos do Pai Yolando” fica sempre em primeiro. Use a busca para achar um tema." },
   { page: "ervas", t: "Banhos & Ervas", x: "Consulte banhos e ervas, com ingredientes e modo de usar. Use a busca para filtrar." },
   { page: "rezas", t: "Rezas & Orações", x: "Rezas e orações para consultar a qualquer hora, também sem internet depois de abertas uma vez." },
-  { page: "avisos", t: "Mural de Avisos", x: "Os avisos da casa aparecem aqui. Em Meu perfil você pode ativar os avisos no celular." },
+  { page: "avisos", t: "Mural de Avisos", x: "Os avisos da casa aparecem aqui." },
   { page: "comunidade", t: "Mensagens", x: "Escreva um recado para a casa, curta as mensagens dos outros e apague as suas." },
   { page: "limpeza", t: "Limpeza da Casa", x: "Veja a escala e as tarefas de limpeza marcadas. Escolha o seu grupo em Meu perfil para saber a sua vez." },
-  { page: "perfil", t: "Meu perfil", x: "Troque nome, telefone, e-mail e senha em “Minha conta”. Escolha o grupo de limpeza, veja como instalar o app e ative os avisos no celular. Quem tem função na casa encontra aqui os atalhos de gestão." }
+  { page: "perfil", t: "Meu perfil", x: "Troque nome, telefone, e-mail e senha em “Minha conta”. Escolha o grupo de limpeza, veja como instalar o app. Quem tem função na casa encontra aqui os atalhos de gestão." }
 ];
 let _tourI = -1;
 function tourMostrar(i) {

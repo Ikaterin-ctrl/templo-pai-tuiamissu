@@ -659,6 +659,11 @@ function renderEscalaGrupos() {
     ${linhas.length ? `<ul class="escala-lista">${linhas.join("")}</ul>` : `<p class="card-meta">Nenhuma limpeza marcada por enquanto. Quando a casa voltar, a escala aparece aqui.</p>`}</div>`;
 }
 
+// Seção sem nada cadastrado some do menu para a corrente; quem gere o app continua vendo para poder cadastrar
+function secaoVazia(pagina, vazio) {
+  const esconder = vazio && !_isAdmin;
+  document.querySelectorAll(`.nav-item[data-page="${pagina}"], .bottom-mais-item[data-bpage="${pagina}"]`).forEach(el => { el.hidden = esconder; });
+}
 function atualizarAgenda() { renderCalendarioHome(); renderEscalaGrupos(); renderHomeVoce(); }
 
 // ── "Para você" na tela inicial ──
@@ -2218,6 +2223,7 @@ let _rezas = [], _rezaAtiva = null;
 async function loadRezas() {
   const snap = await getDocs(query(collection(db, "rezas"), orderBy("criadoEm", "desc")));
   _rezas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  secaoVazia("rezas", !_rezas.length);
   renderRezas(_rezas);
 }
 
@@ -2300,6 +2306,7 @@ let _grupos = [], _grupoAtivo = null, _grupoMembros = [];
 async function loadGrupos() {
   const snap = await getDocs(query(collection(db, "grupos"), orderBy("criadoEm", "desc")));
   _grupos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  secaoVazia("grupos", !_grupos.length);
   renderGrupos();
 }
 
@@ -2610,7 +2617,13 @@ document.getElementById("global-search-input")?.addEventListener("input", (ev) =
 // ══════════════════════════════════════════════════
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
+    const tinhaControle = !!navigator.serviceWorker.controller;
+    let recarregou = false;
+    // versão nova do app assumiu: recarrega uma vez para já mostrar tudo atualizado
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinhaControle && !recarregou) { recarregou = true; location.reload(); } });
     navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.update();
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update(); });
       console.log('Service Worker registrado com sucesso:', reg.scope);
     }).catch((err) => {
       console.log('Falha ao registrar Service Worker:', err);
@@ -2681,6 +2694,8 @@ function renderVelas() {
   (_orixas || []).forEach(o => { const campos = [o.oferendas, o.desc, o.cores, o.dominios, o.saudacao, o.elemento].filter(Boolean).join(". "); const t = trechoDaVela(campos); if (t) achados.push({ grupo: "Orixás", titulo: o.nome, sub: "Orixá", trecho: t, abrir: () => { navegarPara("orixas"); abrirOrixa(o); } }); });
   (_ervas || []).forEach(v => { const t = trechoDaVela([v.ingredientes, v.modo, v.obs].filter(Boolean).join(". ")); if (t) achados.push({ grupo: "Banhos & Ervas", titulo: v.nome, sub: v.categoria || "", trecho: t, abrir: () => abrirErvaDireta(v) }); });
   (_rezas || []).forEach(r => { const t = trechoDaVela([r.texto, r.ocasiao].filter(Boolean).join(". ")); if (t) achados.push({ grupo: "Rezas & Orações", titulo: r.titulo, sub: r.categoria || "", trecho: t, abrir: () => abrirRezaDireta(r) }); });
+  const vistos = new Set();   // o mesmo texto postado duas vezes aparece uma só vez
+  for (let i = achados.length - 1; i >= 0; i--) { const k = semAcento(achados[i].titulo + "|" + achados[i].trecho); if (vistos.has(k)) achados.splice(i, 1); else vistos.add(k); }
   if (!achados.length) { el.innerHTML = `<div class="empty-state"><p>Ainda não há textos sobre velas por aqui.</p></div>`; return; }
   const grupos = {};
   achados.forEach(a => (grupos[a.grupo] = grupos[a.grupo] || []).push(a));

@@ -790,8 +790,8 @@ function renderPerfil() {
       </div>
     </div>
     <div class="perfil-bloco">
-      <label class="perfil-rotulo" for="perfil-nome">Seu nome</label>
-      <input id="perfil-nome" class="perfil-input" type="text" value="${escHtml(nome)}" placeholder="Como você é chamado na casa" autocomplete="name">
+      <label class="perfil-rotulo" for="perfil-nome">Como você gosta de ser chamado(a)</label>
+      <input id="perfil-nome" class="perfil-input" type="text" value="${escHtml(nome)}" placeholder="Seu nome ou apelido" autocomplete="name">
     </div>
     <div class="perfil-bloco">
       <label class="perfil-rotulo" for="perfil-grupo">Meu grupo de limpeza</label>
@@ -1177,6 +1177,7 @@ const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Ag
 async function loadDatas() {
   const snap = await getDocs(query(collection(db, "datasagradas"), orderBy("criadoEm", "desc")));
   _datas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  _datas.forEach(x => { if (/^Ano Novo de Umbanda/i.test(x.nome || "")) x.nome = "Ano Novo"; });   // nome mostrado: só "Ano Novo"
   renderDatas();
   atualizarAgenda();
 }

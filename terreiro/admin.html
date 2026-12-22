@@ -195,7 +195,7 @@
 <!-- Modal: Editar role -->
 <div class="modal-overlay" id="modal-role" role="dialog" aria-modal="true" aria-labelledby="modal-role-title">
   <div class="modal">
-    <h2 id="modal-role-title">Alterar papel</h2>
+    <h2 id="modal-role-title">Mudar acesso</h2>
     <input type="hidden" id="role-mem-id" />
     <p style="color:var(--muted); font-size:0.85rem; margin-bottom:1rem;">
       Membro: <strong id="role-mem-nome"></strong>
@@ -385,7 +385,32 @@
     } else {
       html += `<p style="color:var(--muted);font-size:0.85rem;">Nenhuma solicitação pendente.</p>`;
     }
+    const negados = _solicitacoes.filter(s => s.negado && !s.aprovado);
+    if (negados.length) {
+      html += `<p style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin:1.5rem 0 .75rem;">Acessos negados ou removidos (${negados.length})</p>`;
+      html += negados.map(s => `
+        <div class="member-row">
+          <div class="member-info">
+            <strong>${esc(s.nome)}</strong>
+            <span>${esc(s.email)}</span>
+            ${s.telefone ? `<span>Tel.: ${esc(s.telefone)}</span>` : ""}
+          </div>
+          <div class="member-actions">
+            <button class="btn btn-success" style="font-size:0.75rem;padding:.3rem .65rem;"
+                    data-aprovar="${esc(s.id)}" data-nome="${esc(s.nome)}" data-email="${esc(s.email)}" data-papel="${esc(s.papelSugerido || "")}">Liberar acesso</button>
+            <button class="btn btn-secondary" style="font-size:0.75rem;padding:.3rem .65rem;"
+                    data-reverter="${esc(s.id)}">Voltar para aguardando</button>
+          </div>
+        </div>
+      `).join("");
+    }
     el.innerHTML = html;
+    el.querySelectorAll("[data-reverter]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        await updateDoc(doc(db, "membros", btn.dataset.reverter), { negado: false });
+        await loadSolicitacoes();
+      });
+    });
 
     el.querySelectorAll("[data-aprovar]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -459,9 +484,9 @@
         </div>
         <div class="member-actions">
           <button class="btn btn-secondary" style="font-size:0.72rem;padding:.28rem .55rem;"
-                  data-editar-role="${esc(m.id)}" data-nome="${esc(m.nome)}" data-role="${esc(m.role || '')}">Papel</button>
+                  data-editar-role="${esc(m.id)}" data-nome="${esc(m.nome)}" data-role="${esc(m.role || '')}">Mudar acesso</button>
           <button class="btn btn-danger" style="font-size:0.72rem;padding:.28rem .55rem;"
-                  data-revogar="${esc(m.id)}">Revogar</button>
+                  data-revogar="${esc(m.id)}">Tirar acesso</button>
         </div>
       </div>
     `).join("");
@@ -469,9 +494,9 @@
     el.querySelectorAll("[data-revogar]").forEach(btn => {
       btn.addEventListener("click", async () => {
         const m = _membros.find(x => x.id === btn.dataset.revogar);
-        if (!m || !confirm(`Revogar acesso de ${m.nome}?`)) return;
-        await deleteDoc(doc(db, "membros", m.id));
-        await loadMembros();
+        if (!m || !confirm(`Tirar o acesso de ${m.nome}? A pessoa vai para a lista de negados e você pode liberar de novo quando quiser.`)) return;
+        await updateDoc(doc(db, "membros", m.id), { aprovado: false, negado: true, role: null });
+        await loadMembros(); await loadSolicitacoes();
       });
     });
     el.querySelectorAll("[data-editar-role]").forEach(btn => {

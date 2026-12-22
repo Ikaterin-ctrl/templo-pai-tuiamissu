@@ -139,23 +139,17 @@
     </div>
 
     <div class="sidebar-footer">
-      <div class="sidebar-footer-user">
-        <button class="btn-icon-link" id="btn-perfil" aria-label="Meu perfil">
-          <svg style="width:18px;height:18px;" aria-hidden="true"><use href="#ico-user"/></svg>
-          <span>Meu perfil</span><span id="user-name" hidden>—</span>
-        </button>
-        <button class="btn-icon-link bell-btn" id="btn-notif" aria-label="Notificações" style="position:relative;">
-          <svg style="width:18px;height:18px;" aria-hidden="true"><use href="#ico-bell"/></svg>
+      <span id="user-name" hidden>—</span>
+      <div class="sidebar-footer-row">
+        <button class="btn-icon-link bell-btn" id="btn-notif" aria-label="Notificações" title="Notificações" style="position:relative;">
+          <svg style="width:20px;height:20px;" aria-hidden="true"><use href="#ico-bell"/></svg>
           <span class="notif-badge" id="notif-badge" aria-live="polite" hidden>0</span>
         </button>
+        <button class="theme-toggle-btn" id="theme-toggle-desktop">
+          <span class="theme-icon"></span><span class="theme-label"></span>
+        </button>
+        <button class="btn-sair-discreto" id="logout-btn" type="button">Sair</button>
       </div>
-      <button class="theme-toggle-btn" id="theme-toggle-desktop" style="width:100%; margin-top:0.4rem; justify-content:center;">
-        <span class="theme-icon"></span><span class="theme-label"></span>
-      </button>
-      <button class="btn-sair-discreto" id="logout-btn" type="button">
-        <svg style="width:14px;height:14px;" aria-hidden="true"><use href="#ico-logout"/></svg>
-        Sair
-      </button>
     </div>
   </aside>
 
@@ -190,16 +184,6 @@
       <!-- Para você: o que é seu hoje -->
       <section class="home-voce" id="home-voce" aria-label="Para você"></section>
 
-      <!-- Atalhos para as seções -->
-      <h2 class="home-titulo">Ir para</h2>
-      <nav class="home-atalhos" aria-label="Seções do app">
-        <button class="home-atalho" data-ir="pontos"><b>Pontos</b><span>letras para cantar</span></button>
-        <button class="home-atalho" data-ir="orixas"><b>Orixás</b><span>quem é cada um</span></button>
-        <button class="home-atalho" data-ir="ervas"><b>Ervas e banhos</b><span>como são feitos</span></button>
-        <button class="home-atalho" data-ir="ensinamentos"><b>Ensinamentos</b><span>textos para estudar</span></button>
-        <button class="home-atalho" data-ir="rezas"><b>Rezas</b><span>orações da casa</span></button>
-        <button class="home-atalho" data-ir="comunidade"><b>Mensagens</b><span>conversa da casa</span></button>
-      </nav>
       <button class="btn btn-secondary" id="qa-random-ponto" style="margin-top:.75rem;">Sortear um ponto para ouvir</button>
     </section>
 
@@ -281,7 +265,10 @@
     <section class="page" id="page-datas" aria-labelledby="h-datas">
       <div class="page-header">
         <h1 id="h-datas">Datas Sagradas</h1>
-        <button class="btn btn-primary" id="btn-nova-data">+ Nova Data</button>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="btn-limpar-datas" hidden>Apagar todas as datas</button>
+          <button class="btn btn-primary" id="btn-nova-data">+ Nova Data</button>
+        </div>
       </div>
       <div id="lista-datas" aria-live="polite">
         <p style="color:var(--muted);">Carregando...</p>
@@ -292,7 +279,7 @@
     <section class="page" id="page-pontos" aria-labelledby="h-pontos">
       <div class="page-header">
         <h1 id="h-pontos">Pontos Cantados</h1>
-        <div class="page-header-actions"><button class="btn btn-primary" id="btn-novo-ponto">+ Novo Ponto</button></div>
+        <div class="page-header-actions"><button class="btn btn-primary" id="btn-novo-ponto" aria-label="Novo ponto">+ Novo Ponto</button></div>
       </div>
       <div class="pontos-filtros">
         <input class="search-bar" id="search-pontos" type="search" placeholder="Buscar por título ou letra..." aria-label="Buscar ponto" />
@@ -528,8 +515,10 @@
       </div>
     </div>
 
+    <div class="ponto-letra-modal" id="ver-ponto-letra"></div>
+    <p id="ver-ponto-obs" style="color:var(--muted); margin-top:1rem; font-size:0.875rem;"></p>
     <!-- Barra de Ferramentas de Gira (Wake Lock, Auto-Scroll, WhatsApp) -->
-    <div class="curimba-toolbar" style="margin:0.75rem 0 0.5rem;">
+    <div class="curimba-toolbar ponto-barra">
       <button class="tool-btn" id="btn-wake-lock" title="Evita que o celular bloqueie durante a cantoria">
         <span id="label-wake-lock">Manter Tela Acesa</span>
       </button>
@@ -540,9 +529,6 @@
         <span>WhatsApp</span>
       </button>
     </div>
-    
-    <div class="ponto-letra-modal" id="ver-ponto-letra"></div>
-    <p id="ver-ponto-obs" style="color:var(--muted); margin-top:1rem; font-size:0.875rem;"></p>
     <div class="modal-footer">
       <button class="btn btn-secondary" id="btn-fechar-ver-ponto">Fechar</button>
       <button class="btn btn-secondary" id="btn-editar-ponto-modal">Editar</button>

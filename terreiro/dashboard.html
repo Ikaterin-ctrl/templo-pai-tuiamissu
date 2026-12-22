@@ -40,6 +40,10 @@
     <path d="M9 2v14M6 5c0 0 0 4 3 6 3-2 3-6 3-6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/>
     <path d="M5 14c1-1 2-2 4-2s3 1 4 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/>
   </symbol>
+  <symbol id="ico-chat" viewBox="0 0 18 18"><path d="M3 4h12v8H8l-3 3v-3H3z" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linejoin="round"/></symbol>
+  <symbol id="ico-flame" viewBox="0 0 18 18"><path d="M9 2c1 3 4 4.5 4 8a4 4 0 0 1-8 0c0-1.6.8-2.6 1.6-3.4C7 7.8 7.6 8 8 8c0-2-.3-4 1-6z" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linejoin="round"/></symbol>
+  <symbol id="ico-help" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M7 7.2a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.6M9 12.6v.1" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="ico-gear" viewBox="0 0 18 18"><circle cx="9" cy="9" r="2.3" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M9 2v2M9 14v2M2 9h2M14 9h2M4 4l1.4 1.4M12.6 12.6L14 14M14 4l-1.4 1.4M5.4 12.6L4 14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
   <symbol id="ico-music" viewBox="0 0 18 18">
     <path d="M7 14V4l7-1.5V12" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="5.5" cy="14" r="1.6" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="12.5" cy="12" r="1.6" stroke="currentColor" stroke-width="1.2" fill="none"/>
@@ -77,18 +81,26 @@
     </div>
 
     <nav class="sidebar-nav" aria-label="Módulos">
-      <span class="nav-section-label">Principal</span>
+      <span class="nav-section-label">Dia a dia</span>
       <button class="nav-item active" data-page="dashboard" aria-current="page">
         <svg class="nav-icon" aria-hidden="true"><use href="#ico-home"/></svg>Início
       </button>
-      <button class="nav-item" data-page="perfil">
-        <svg class="nav-icon" aria-hidden="true"><use href="#ico-user"/></svg>Meu perfil
-      </button>
-      <button class="nav-item" id="nav-gestao" hidden>
-        <svg class="nav-icon" aria-hidden="true"><use href="#ico-group"/></svg>Gestão
-      </button>
       <button class="nav-item" data-page="avisos">
-        <svg class="nav-icon" aria-hidden="true"><use href="#ico-note"/></svg>Mural de Avisos
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-bell"/></svg>Avisos
+      </button>
+      <button class="nav-item" data-page="comunidade">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-chat"/></svg>Mensagens
+      </button>
+      <button class="nav-item" data-page="limpeza">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-broom"/></svg>Limpeza
+      </button>
+
+      <span class="nav-section-label">Cantar e aprender</span>
+      <button class="nav-item" data-page="pontos">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-music"/></svg>Pontos
+      </button>
+      <button class="nav-item" data-page="ensinamentos">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-book"/></svg>Ensinamentos
       </button>
       <button class="nav-item" data-page="orixas">
         <svg class="nav-icon" aria-hidden="true"><use href="#ico-wave"/></svg>Orixás
@@ -97,46 +109,40 @@
         <svg class="nav-icon" aria-hidden="true"><use href="#ico-calendar"/></svg>Datas Sagradas
       </button>
 
-      <span class="nav-section-label">Terreiro</span>
-      <button class="nav-item" data-page="pontos">
-        <svg class="nav-icon" aria-hidden="true"><use href="#ico-music"/></svg>Pontos Cantados
-      </button>
-      <button class="nav-item" data-page="limpeza">
-        <svg class="nav-icon" aria-hidden="true"><use href="#ico-broom"/></svg>Limpeza da Casa
-      </button>
-
-      <span class="nav-section-label">Conhecimento</span>
-      <button class="nav-item" data-page="ensinamentos">
-        <svg class="nav-icon" aria-hidden="true"><use href="#ico-book"/></svg>Ensinamentos
-      </button>
+      <details class="nav-consulta" id="nav-consulta">
+        <summary class="nav-section-label nav-consulta-sum">Consulta</summary>
       <button class="nav-item" data-page="ervas">
         <svg class="nav-icon" aria-hidden="true"><use href="#ico-leaf"/></svg>Banhos &amp; Ervas
-      </button>
-      <button class="nav-item" data-page="velas">
-        <svg class="nav-icon" aria-hidden="true"><use href="#ico-book"/></svg>Velas
       </button>
       <button class="nav-item" data-page="rezas">
         <svg class="nav-icon" aria-hidden="true"><use href="#ico-prayer"/></svg>Rezas &amp; Orações
       </button>
-
-      <button class="nav-item" data-page="tutorial">
-        <svg class="nav-icon" aria-hidden="true"><use href="#ico-note"/></svg>Tutorial do app
-      </button>
-
-      <span class="nav-section-label">Comunidade</span>
-      <button class="nav-item" data-page="comunidade">
-        <svg class="nav-icon" aria-hidden="true"><use href="#ico-group"/></svg>Mensagens
+      <button class="nav-item" data-page="velas">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-flame"/></svg>Velas
       </button>
       <button class="nav-item" data-page="grupos">
         <svg class="nav-icon" aria-hidden="true"><use href="#ico-group"/></svg>Grupos
       </button>
+      </details>
     </nav>
+
+    <div class="nav-fixo">
+      <button class="nav-item" data-page="perfil">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-user"/></svg>Meu perfil
+      </button>
+      <button class="nav-item" data-page="tutorial">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-help"/></svg>Tutorial do app
+      </button>
+      <button class="nav-item" id="nav-gestao" hidden>
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-gear"/></svg>Gestão
+      </button>
+    </div>
 
     <div class="sidebar-footer">
       <div class="sidebar-footer-user">
         <button class="btn-icon-link" id="btn-perfil" aria-label="Meu perfil">
           <svg style="width:18px;height:18px;" aria-hidden="true"><use href="#ico-user"/></svg>
-          <span id="user-name">—</span>
+          <span>Meu perfil</span><span id="user-name" hidden>—</span>
         </button>
         <button class="btn-icon-link bell-btn" id="btn-notif" aria-label="Notificações" style="position:relative;">
           <svg style="width:18px;height:18px;" aria-hidden="true"><use href="#ico-bell"/></svg>
@@ -176,7 +182,7 @@
       </div>
 
       <!-- Calendário do mês: giras, limpeza (grupo da semana) e dias de orixá -->
-      <section class="cal-home" id="cal-home" aria-label="Calendário"></section>
+      <section class="cal-home" id="cal-home" aria-label="Calendário"><div class="skeleton-cal" aria-hidden="true"></div></section>
 
       <!-- Mural de avisos (últimos) -->
       <div id="avisos-home" hidden style="margin-bottom:1.25rem;"></div>
@@ -619,7 +625,6 @@
     <div class="form-group"><label for="aviso-texto">Mensagem</label>
       <textarea id="aviso-texto" rows="4" placeholder="O que a casa precisa saber..."></textarea></div>
     <div class="form-group"><label><input type="checkbox" id="aviso-fixado" /> Fixar no topo do mural</label></div>
-    <div class="form-group"><label><input type="checkbox" id="aviso-notificar" /> Enviar notificação para todos</label></div>
     <div class="modal-footer">
       <button class="btn btn-secondary" id="btn-cancelar-aviso">Cancelar</button>
       <button class="btn btn-primary" id="btn-salvar-aviso">Publicar</button>
@@ -836,22 +841,16 @@
 
 <div class="modal-overlay" id="modal-boasvindas" role="dialog" aria-modal="true" aria-labelledby="bv-titulo">
   <div class="modal">
-    <p class="bv-passos" id="bv-passos" aria-live="polite">Passo 1 de 3</p>
+    <p class="bv-passos" id="bv-passos" aria-live="polite">Passo 1 de 2</p>
     <div class="bv-passo" data-passo="1">
       <h2 id="bv-titulo">Bem-vindo(a) ao Templo Pai Tuiamissu</h2>
-      <p class="instalar-intro">Vamos arrumar três coisinhas rápidas para você começar. Dá para mudar tudo depois em Meu perfil.</p>
+      <p class="instalar-intro">Vamos arrumar duas coisinhas rápidas para você começar. Dá para mudar tudo depois em Meu perfil.</p>
       <div class="form-group"><label for="bv-nome">Como você gosta de ser chamado(a)?</label><input type="text" id="bv-nome" autocomplete="name" /></div>
       <div class="form-group"><label for="bv-grupo">Seu grupo de limpeza</label>
         <select id="bv-grupo"><option value="">Ainda não sei</option></select>
         <p class="card-meta" style="margin-top:.4rem;">Se não souber, pergunte na próxima gira. Com o grupo escolhido, o app mostra quando é a sua vez.</p></div>
     </div>
     <div class="bv-passo" data-passo="2" hidden>
-      <h2>Avisos no celular</h2>
-      <p class="instalar-intro">Ative para receber um aviso no celular quando a casa publicar algo importante.</p>
-      <button class="btn btn-primary btn-full" id="bv-ativar-push" type="button">Ativar avisos no celular</button>
-      <p class="card-meta" id="bv-push-msg" role="status" style="margin-top:.6rem;"></p>
-    </div>
-    <div class="bv-passo" data-passo="3" hidden>
       <h2>Pronto!</h2>
       <p class="instalar-intro">Quer ter o app na tela inicial do celular, como um aplicativo? É opcional e não precisa de loja. Mostramos como em seguida.</p>
       <p class="instalar-intro">Para começar, dê uma olhada nos <b>Pontos</b>: toque na estrela de um ponto para guardá-lo na sua pasta.</p>
@@ -1043,38 +1042,41 @@
   </div>
   <!-- Menu popup do "Mais" -->
   <div id="bottom-mais-menu" class="bottom-mais-popup" hidden role="menu" aria-label="Mais opções">
-    <button class="bottom-mais-item" id="bmais-gestao" role="menuitem" hidden>
-      <svg class="nav-icon" aria-hidden="true"><use href="#ico-group"/></svg> Gestão
+    <span class="bm-grupo">Dia a dia</span>
+    <button class="bottom-mais-item" data-bpage="avisos" role="menuitem">
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-bell"/></svg> Avisos
     </button>
-    <button class="bottom-mais-item" data-bpage="perfil" role="menuitem">
-      <svg class="nav-icon" aria-hidden="true"><use href="#ico-user"/></svg> Meu perfil
+    <button class="bottom-mais-item" data-bpage="comunidade" role="menuitem">
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-chat"/></svg> Mensagens
     </button>
     <button class="bottom-mais-item" data-bpage="limpeza" role="menuitem">
       <svg class="nav-icon" aria-hidden="true"><use href="#ico-broom"/></svg> Limpeza
     </button>
-    <button class="bottom-mais-item" data-bpage="avisos" role="menuitem">
-      <svg class="nav-icon" aria-hidden="true"><use href="#ico-bell"/></svg> Avisos
+    <button class="bottom-mais-item" data-bpage="datas" role="menuitem">
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-calendar"/></svg> Datas Sagradas
     </button>
+    <span class="bm-grupo">Consulta</span>
     <button class="bottom-mais-item" data-bpage="ervas" role="menuitem">
-      <svg class="nav-icon" aria-hidden="true"><use href="#ico-leaf"/></svg> Ervas e banhos
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-leaf"/></svg> Banhos e ervas
     </button>
     <button class="bottom-mais-item" data-bpage="rezas" role="menuitem">
       <svg class="nav-icon" aria-hidden="true"><use href="#ico-prayer"/></svg> Rezas
     </button>
+    <button class="bottom-mais-item" data-bpage="velas" role="menuitem">
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-flame"/></svg> Velas
+    </button>
     <button class="bottom-mais-item" data-bpage="grupos" role="menuitem">
       <svg class="nav-icon" aria-hidden="true"><use href="#ico-group"/></svg> Grupos
     </button>
-    <button class="bottom-mais-item" data-bpage="comunidade" role="menuitem">
-      <svg class="nav-icon" aria-hidden="true"><use href="#ico-group"/></svg> Mensagens
-    </button>
-    <button class="bottom-mais-item" data-bpage="velas" role="menuitem">
-      <svg class="nav-icon" aria-hidden="true"><use href="#ico-book"/></svg> Velas
+    <span class="bm-grupo">Você</span>
+    <button class="bottom-mais-item" data-bpage="perfil" role="menuitem">
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-user"/></svg> Meu perfil
     </button>
     <button class="bottom-mais-item" data-bpage="tutorial" role="menuitem">
-      <svg class="nav-icon" aria-hidden="true"><use href="#ico-note"/></svg> Tutorial do app
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-help"/></svg> Tutorial do app
     </button>
-    <button class="bottom-mais-item" data-bpage="datas" role="menuitem">
-      <svg class="nav-icon" aria-hidden="true"><use href="#ico-calendar"/></svg> Datas
+    <button class="bottom-mais-item" id="bmais-gestao" role="menuitem" hidden>
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-gear"/></svg> Gestão
     </button>
   </div>
 </nav>

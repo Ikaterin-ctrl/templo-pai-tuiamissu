@@ -119,6 +119,10 @@
         <svg class="nav-icon" aria-hidden="true"><use href="#ico-prayer"/></svg>Rezas &amp; Orações
       </button>
 
+      <button class="nav-item" data-page="tutorial">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ico-note"/></svg>Tutorial do app
+      </button>
+
       <span class="nav-section-label">Comunidade</span>
       <button class="nav-item" data-page="comunidade">
         <svg class="nav-icon" aria-hidden="true"><use href="#ico-group"/></svg>Mensagens
@@ -414,15 +418,6 @@
       <div id="comunidade-feed" aria-live="polite"></div>
     </section>
 
-    <!-- VELAS -->
-    <section class="page" id="page-velas" aria-labelledby="h-velas">
-      <div class="page-header"><h1 id="h-velas">Velas</h1></div>
-      <div class="empty-state">
-        <p>Esta parte vai reunir o que o terreiro ensina sobre as velas: cores, significados e como usar.</p>
-        <p class="card-meta" style="margin-top:.5rem;">O conteúdo será colocado aqui depois de levantado no grupo, com a fonte de cada informação.</p>
-      </div>
-    </section>
-
     <!-- REZAS & ORAÇÕES -->
     <section class="page" id="page-rezas" aria-labelledby="h-rezas">
       <div class="page-header">
@@ -454,7 +449,28 @@
       </div>
     </section>
 
-  </main>
+      <!-- VELAS -->
+    <section class="page" id="page-velas" aria-labelledby="h-velas">
+      <div class="page-header"><h1 id="h-velas">Velas</h1></div>
+      <p class="card-meta" style="margin-bottom:1rem;">Tudo o que já está no app sobre velas, reunido num lugar só. Cada trecho vem do texto original; toque para abrir o texto inteiro.</p>
+      <div id="velas-lista" aria-live="polite"></div>
+    </section>
+
+    <!-- TUTORIAL -->
+    <section class="page" id="page-tutorial" aria-labelledby="h-tutorial">
+      <div class="page-header"><h1 id="h-tutorial">Tutorial do app</h1></div>
+      <div class="card tut-topo">
+        <p>Quer um passo a passo pelo app inteiro? O tour leva você de tela em tela e explica o que cada uma faz.</p>
+        <div class="tut-botoes">
+          <button type="button" class="btn btn-primary" id="btn-tour-iniciar">Começar o tour guiado</button>
+          <button type="button" class="btn btn-secondary" id="btn-tut-boasvindas">Rever a apresentação inicial</button>
+          <button type="button" class="btn btn-secondary" id="btn-tut-instalar">Como instalar no celular</button>
+        </div>
+      </div>
+      <div id="tut-lista"></div>
+    </section>
+
+</main>
 </div>
 
 <div class="sidebar-overlay" id="sidebar-overlay"></div>
@@ -807,6 +823,17 @@
 
 <!-- Modal: Como instalar no celular -->
 <!-- Primeiro acesso guiado -->
+<div id="tour-card" class="tour-card" role="dialog" aria-label="Tour guiado" hidden>
+  <p class="tour-passo" id="tour-passo"></p>
+  <h2 id="tour-titulo"></h2>
+  <p id="tour-texto"></p>
+  <div class="tour-botoes">
+    <button type="button" class="btn btn-secondary btn-sm" id="tour-sair">Sair do tour</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="tour-ant">Anterior</button>
+    <button type="button" class="btn btn-primary btn-sm" id="tour-prox">Próximo</button>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-boasvindas" role="dialog" aria-modal="true" aria-labelledby="bv-titulo">
   <div class="modal">
     <p class="bv-passos" id="bv-passos" aria-live="polite">Passo 1 de 3</p>
@@ -1042,6 +1069,9 @@
     </button>
     <button class="bottom-mais-item" data-bpage="velas" role="menuitem">
       <svg class="nav-icon" aria-hidden="true"><use href="#ico-book"/></svg> Velas
+    </button>
+    <button class="bottom-mais-item" data-bpage="tutorial" role="menuitem">
+      <svg class="nav-icon" aria-hidden="true"><use href="#ico-note"/></svg> Tutorial do app
     </button>
     <button class="bottom-mais-item" data-bpage="datas" role="menuitem">
       <svg class="nav-icon" aria-hidden="true"><use href="#ico-calendar"/></svg> Datas

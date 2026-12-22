@@ -115,7 +115,7 @@ else onAuthStateChanged(auth, async (user) => {
 
 // ── Depois do login: primeiro acesso guiado, instalar o app e aviso de pedidos esperando ──
 function iniciarDepoisDoLogin(user) {
-  if (_isAdmin) { document.getElementById("nav-gestao").hidden = false; document.getElementById("bmais-gestao").hidden = false; atualizarGestao(); }
+  if (_isAdmin) { document.getElementById("nav-gestao").hidden = false; document.getElementById("bmais-gestao").hidden = false; document.getElementById("tut-gestao").hidden = false; atualizarGestao(); }
   ["nav-gestao", "bmais-gestao"].forEach(id => document.getElementById(id)?.addEventListener("click", () => { window.location.href = "admin.html"; }));
   const chave = "terreiro_boasvindas_" + user.uid;
   if (localStorage.getItem(chave) !== "1") { setTimeout(() => abrirBoasVindas(chave), 500); return; }
@@ -143,6 +143,7 @@ function abrirBoasVindas(chave) {
   nomeEl.value = localStorage.getItem("terreiro_meu_nome") || _userNome || "";
   grupoEl.innerHTML = '<option value="">Ainda não sei</option>' + GRUPOS_LIMPEZA.map(g => `<option>${escHtml(g)}</option>`).join("");
   grupoEl.value = localStorage.getItem("terreiro_meu_grupo") || "";
+  localStorage.setItem(chave, "1");   // conta como vista assim que abre: não volta a aparecer
   let passo = 1;
   const mostrar = () => {
     document.querySelectorAll("#modal-boasvindas .bv-passo").forEach(d => d.hidden = Number(d.dataset.passo) !== passo);
@@ -314,6 +315,7 @@ function navegarPara(pageName) {
   const menuBtn = document.getElementById("menu-toggle");
   if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
   if (pageName === "perfil") renderPerfil();
+  if (pageName === "velas") renderVelas();
   if (pageName === "avisos") marcarAvisosLidos();
   if (pageName === "dashboard") renderHomeVoce();
   if (pageName === "ensinamentos" && _ensCategoria) { _ensCategoria = ""; filtrarEnsinamentos(); }
@@ -1884,6 +1886,7 @@ async function loadEnsinamentos() {
     doBanco = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   } catch (e) { console.warn("Ensinamentos do banco indisponíveis:", e); }
   // os textos do grupo ficam no banco (só a corrente liberada lê); mais novos primeiro pela data da publicação
+  doBanco.forEach(e => { if (e.categoria === CAT_PAI2) e.categoria = CAT_PAI; });   // uma só seção do Pai Yolando
   _ensinamentos = doBanco.sort((a, b) => (b.data || "").localeCompare(a.data || ""));
   filtrarEnsinamentos();
 }
@@ -1915,7 +1918,7 @@ function renderEnsinamentos(lista, modo = "indice") {
     const grupos = {};
     lista.forEach(e => (grupos[e.categoria || "Geral"] ||= []).push(e));
     el.innerHTML = `<div class="ens-categorias">${Object.keys(grupos).sort((x, y) => ordemCat(x) - ordemCat(y) || x.localeCompare(y, "pt-BR")).map(c => `
-      <button class="ens-categoria${ordemCat(c) < 2 ? " ens-categoria-pai" : ""}" data-cat="${escHtml(c)}"><b>${escHtml(c)}</b><span>${grupos[c].length} ${grupos[c].length === 1 ? "texto" : "textos"}</span></button>`).join("")}</div>`;
+      <button class="ens-categoria${ordemCat(c) < 1 ? " ens-categoria-pai" : ""}" data-cat="${escHtml(c)}"><b>${escHtml(c)}</b><span>${grupos[c].length} ${grupos[c].length === 1 ? "texto" : "textos"}</span></button>`).join("")}</div>`;
     el.querySelectorAll(".ens-categoria").forEach(b => b.addEventListener("click", () => abrirCategoriaEns(b.dataset.cat)));
   } else if (modo === "pagina") {
     // página de uma categoria: voltar + cartões
@@ -1963,7 +1966,7 @@ function renderEnsinamentos(lista, modo = "indice") {
 }
 
 const CAT_PAI = "Ensinamentos do Pai Yolando", CAT_PAI2 = "Compartilhados pelo Pai Yolando";
-const ordemCat = (c) => c === CAT_PAI ? 0 : c === CAT_PAI2 ? 1 : c === "Outros textos do grupo" ? 3 : 2;   // seção especial: o que o Pai Yolando deixou escrito
+const ordemCat = (c) => c === CAT_PAI ? 0 : c === "Outros textos do grupo" ? 3 : 2;   // seção especial: o que o Pai Yolando deixou escrito
 let _ensCategoria = "";
 function filtrarEnsinamentos() {
   const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -2526,6 +2529,23 @@ function pontuar(q, titulo, ...outros) {
   if (outros.some(o => semAcento(o).includes(q))) return 20;
   return 0;
 }
+function abrirErvaDireta(ev) {
+  _ervaAtiva = ev;
+  document.getElementById("ver-erva-nome").textContent = ev.nome;
+  document.getElementById("ver-erva-meta").textContent = [ev.categoria, ev.orixa].filter(Boolean).join(" · ");
+  document.getElementById("ver-erva-ingredientes").textContent = ev.ingredientes||"—";
+  document.getElementById("ver-erva-modo").textContent = ev.modo||"—";
+  document.getElementById("ver-erva-obs").textContent = ev.obs||"";
+  openModal("modal-ver-erva");
+}
+function abrirRezaDireta(r) {
+  _rezaAtiva = r;
+  document.getElementById("ver-reza-titulo").textContent = r.titulo;
+  document.getElementById("ver-reza-meta").textContent = [r.categoria, r.orixa].filter(Boolean).join(" · ");
+  document.getElementById("ver-reza-texto").textContent = r.texto||"—";
+  document.getElementById("ver-reza-ocasiao").textContent = r.ocasiao ? "Quando usar: "+r.ocasiao : "";
+  openModal("modal-ver-reza");
+}
 function abrirEnsinamentoPorBusca(e) {
   closeModal("modal-global-search");
   navegarPara("ensinamentos");
@@ -2550,26 +2570,13 @@ document.getElementById("global-search-input")?.addEventListener("input", (ev) =
     closeModal("modal-global-search"); navegarPara("orixas"); abrirOrixa(o);
   }}));
   (_ervas || []).forEach(ev => add(pontuar(query, ev.nome, ev.categoria, ev.ingredientes), { tipo: "Erva / Banho", titulo: ev.nome, subtitulo: ev.categoria || ev.orixa, handler: () => {
-    closeModal("modal-global-search");
-    _ervaAtiva = ev;
-    document.getElementById("ver-erva-nome").textContent = ev.nome;
-    document.getElementById("ver-erva-meta").textContent = [ev.categoria, ev.orixa].filter(Boolean).join(" · ");
-    document.getElementById("ver-erva-ingredientes").textContent = ev.ingredientes||"—";
-    document.getElementById("ver-erva-modo").textContent = ev.modo||"—";
-    document.getElementById("ver-erva-obs").textContent = ev.obs||"";
-    openModal("modal-ver-erva");
+    closeModal("modal-global-search"); abrirErvaDireta(ev);
   }}));
   (_pontos || []).forEach(p => add(pontuar(query, p.titulo, p.orixa, p.linha, p.letra), { tipo: "Ponto Cantado", titulo: p.titulo, subtitulo: p.orixa || p.linha, handler: () => {
     closeModal("modal-global-search"); abrirVerPonto(p);
   }}));
   (_rezas || []).forEach(r => add(pontuar(query, r.titulo, r.categoria, r.texto), { tipo: "Reza / Oração", titulo: r.titulo, subtitulo: r.categoria || r.orixa, handler: () => {
-    closeModal("modal-global-search");
-    _rezaAtiva = r;
-    document.getElementById("ver-reza-titulo").textContent = r.titulo;
-    document.getElementById("ver-reza-meta").textContent = [r.categoria, r.orixa].filter(Boolean).join(" · ");
-    document.getElementById("ver-reza-texto").textContent = r.texto||"—";
-    document.getElementById("ver-reza-ocasiao").textContent = r.ocasiao ? "Quando usar: "+r.ocasiao : "";
-    openModal("modal-ver-reza");
+    closeModal("modal-global-search"); abrirRezaDireta(r);
   }}));
   (_ensinamentos || []).forEach(e => add(pontuar(query, e.titulo, e.categoria, e.conteudo) - 5, { tipo: "Ensinamento", titulo: e.titulo, subtitulo: e.categoria, handler: () => abrirEnsinamentoPorBusca(e) }));
   (_eventos || []).forEach(ev => add(pontuar(query, ev.nome, ev.desc), { tipo: "Evento / Gira", titulo: ev.nome, subtitulo: `${ev.data ? formatarData(ev.data) : ''} · ${ev.tipo||''}`, handler: () => {
@@ -2609,4 +2616,79 @@ if ('serviceWorker' in navigator) {
       console.log('Falha ao registrar Service Worker:', err);
     });
   });
+}
+
+
+// ══════════════════════════════════════════════════
+// TUTORIAL E TOUR GUIADO
+// ══════════════════════════════════════════════════
+const TOUR = [
+  { page: "dashboard", t: "Início", x: "Aqui ficam o calendário (giras e limpezas aparecem quando forem cadastradas), a busca no topo e o bloco “Para você” com atalhos. Para buscar, toque no campo de busca ou aperte Ctrl+K no computador." },
+  { page: "pontos", t: "Pontos Cantados", x: "Toque num ponto para abrir a letra. Lá dentro dá para aumentar ou diminuir a letra (A+ e A-), manter a tela acesa, rolar sozinho e compartilhar pelo WhatsApp. A estrela guarda o ponto nas suas pastas." },
+  { page: "orixas", t: "Orixás", x: "Escolha um orixá ou entidade para ler os detalhes. As setas passam para o anterior e o próximo." },
+  { page: "ensinamentos", t: "Ensinamentos", x: "Os textos vêm organizados por categoria. “Ensinamentos do Pai Yolando” fica sempre em primeiro. Use a busca para achar um tema." },
+  { page: "ervas", t: "Banhos & Ervas", x: "Consulte banhos e ervas, com ingredientes e modo de usar. Use a busca para filtrar." },
+  { page: "rezas", t: "Rezas & Orações", x: "Rezas e orações para consultar a qualquer hora, também sem internet depois de abertas uma vez." },
+  { page: "avisos", t: "Mural de Avisos", x: "Os avisos da casa aparecem aqui. Em Meu perfil você pode ativar os avisos no celular." },
+  { page: "comunidade", t: "Mensagens", x: "Escreva um recado para a casa, curta as mensagens dos outros e apague as suas." },
+  { page: "limpeza", t: "Limpeza da Casa", x: "Veja a escala e as tarefas de limpeza marcadas. Escolha o seu grupo em Meu perfil para saber a sua vez." },
+  { page: "perfil", t: "Meu perfil", x: "Troque nome, telefone, e-mail e senha em “Minha conta”. Escolha o grupo de limpeza, veja como instalar o app e ative os avisos no celular. Quem tem função na casa encontra aqui os atalhos de gestão." }
+];
+let _tourI = -1;
+function tourMostrar(i) {
+  if (i < 0 || i >= TOUR.length) { tourSair(); return; }
+  _tourI = i; const p = TOUR[i];
+  navegarPara(p.page);
+  const c = document.getElementById("tour-card");
+  document.getElementById("tour-passo").textContent = `Passo ${i + 1} de ${TOUR.length}`;
+  document.getElementById("tour-titulo").textContent = p.t;
+  document.getElementById("tour-texto").textContent = p.x;
+  document.getElementById("tour-ant").disabled = i === 0;
+  document.getElementById("tour-prox").textContent = i === TOUR.length - 1 ? "Concluir" : "Próximo";
+  c.hidden = false;
+}
+function tourSair() { document.getElementById("tour-card").hidden = true; _tourI = -1; navegarPara("tutorial"); }
+document.getElementById("btn-tour-iniciar")?.addEventListener("click", () => tourMostrar(0));
+document.getElementById("tour-prox")?.addEventListener("click", () => tourMostrar(_tourI + 1));
+document.getElementById("tour-ant")?.addEventListener("click", () => tourMostrar(_tourI - 1));
+document.getElementById("tour-sair")?.addEventListener("click", tourSair);
+document.getElementById("btn-tut-boasvindas")?.addEventListener("click", () => abrirBoasVindas("terreiro_boasvindas_" + (_currentUser?.uid || "")));
+document.getElementById("btn-tut-instalar")?.addEventListener("click", () => mostrarInstalar(true));
+(function montarListaTutorial() {
+  const el = document.getElementById("tut-lista"); if (!el) return;
+  el.innerHTML = TOUR.map(p => `<details class="tut-item"><summary>${escHtml(p.t)}</summary><p>${escHtml(p.x)}</p><button type="button" class="btn btn-secondary btn-sm" data-tut-ir="${p.page}">Abrir ${escHtml(p.t)}</button></details>`).join("") +
+    `<details class="tut-item" id="tut-gestao" hidden><summary>Gestão (Pai, Mãe pequena, Giuliana e direção)</summary><p>Em “Administração e membros” ficam os pedidos de acesso, a lista de aprovados, os negados (que dá para liberar de novo), os números da corrente e a troca de papel de cada pessoa. O que cada função pode fazer aparece em Meu perfil.</p></details>`;
+  el.querySelectorAll("[data-tut-ir]").forEach(b => b.addEventListener("click", () => navegarPara(b.dataset.tutIr)));
+})();
+
+
+// ══════════════════════════════════════════════════
+// VELAS: reúne os trechos que já existem no app (ensinamentos, orixás, ervas, rezas)
+// ══════════════════════════════════════════════════
+function trechoDaVela(texto) {
+  const t = String(texto || "").replace(/\s+/g, " ");
+  const rx = /\bvelas?\b/i; const m = rx.exec(t); if (!m) return "";
+  const ini = Math.max(t.lastIndexOf(". ", m.index) + 2, t.lastIndexOf("! ", m.index) + 2, t.lastIndexOf("? ", m.index) + 2, 0);
+  let fim = t.indexOf(". ", m.index); fim = fim < 0 ? t.length : fim + 1;
+  let r = t.slice(ini, Math.min(fim, ini + 360));
+  if (fim - ini > 360) r += "…";
+  return r;
+}
+function renderVelas() {
+  const el = document.getElementById("velas-lista"); if (!el) return;
+  const rx = /\bvelas?\b/i, achados = [];
+  (_ensinamentos || []).forEach(e => { const t = trechoDaVela((e.titulo || "") + ". " + (e.conteudo || "")); if (t) achados.push({ grupo: "Ensinamentos", titulo: e.titulo, sub: e.categoria, trecho: trechoDaVela(e.conteudo) || t, abrir: () => abrirEnsinamentoPorBusca(e) }); });
+  (_orixas || []).forEach(o => { const campos = [o.oferendas, o.desc, o.cores, o.dominios, o.saudacao, o.elemento].filter(Boolean).join(". "); const t = trechoDaVela(campos); if (t) achados.push({ grupo: "Orixás", titulo: o.nome, sub: "Orixá", trecho: t, abrir: () => { navegarPara("orixas"); abrirOrixa(o); } }); });
+  (_ervas || []).forEach(v => { const t = trechoDaVela([v.ingredientes, v.modo, v.obs].filter(Boolean).join(". ")); if (t) achados.push({ grupo: "Banhos & Ervas", titulo: v.nome, sub: v.categoria || "", trecho: t, abrir: () => abrirErvaDireta(v) }); });
+  (_rezas || []).forEach(r => { const t = trechoDaVela([r.texto, r.ocasiao].filter(Boolean).join(". ")); if (t) achados.push({ grupo: "Rezas & Orações", titulo: r.titulo, sub: r.categoria || "", trecho: t, abrir: () => abrirRezaDireta(r) }); });
+  if (!achados.length) { el.innerHTML = `<div class="empty-state"><p>Ainda não há textos sobre velas por aqui.</p></div>`; return; }
+  const grupos = {};
+  achados.forEach(a => (grupos[a.grupo] = grupos[a.grupo] || []).push(a));
+  const lista = [];
+  Object.keys(grupos).forEach(g => {
+    lista.push(`<h2 class="velas-grupo">${escHtml(g)} <span>${grupos[g].length}</span></h2>`);
+    grupos[g].forEach(a => { lista.push(`<button type="button" class="velas-item" data-i="${lista.length}"><strong>${escHtml(a.titulo || "")}</strong>${a.sub ? `<small>${escHtml(a.sub)}</small>` : ""}<span>“${escHtml(a.trecho)}”</span></button>`); a._idx = lista.length - 1; });
+  });
+  el.innerHTML = lista.join("");
+  el.querySelectorAll(".velas-item").forEach(b => b.addEventListener("click", () => { const a = achados.find(x => x._idx === Number(b.dataset.i)); if (a) a.abrir(); }));
 }

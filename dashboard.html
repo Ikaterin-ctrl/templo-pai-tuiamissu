@@ -265,14 +265,12 @@
     <section class="page" id="page-datas" aria-labelledby="h-datas">
       <div class="page-header">
         <h1 id="h-datas">Datas Sagradas</h1>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
-          <button class="btn btn-secondary" id="btn-limpar-datas" hidden>Apagar todas as datas</button>
-          <button class="btn btn-primary" id="btn-nova-data">+ Nova Data</button>
-        </div>
+        <button class="btn btn-primary" id="btn-nova-data">+ Nova Data</button>
       </div>
       <div id="lista-datas" aria-live="polite">
         <p style="color:var(--muted);">Carregando...</p>
       </div>
+      <p class="datas-rodape"><button type="button" class="link-perigo" id="btn-limpar-datas" hidden>Apagar todas as datas…</button></p>
     </section>
 
     <!-- PONTOS CANTADOS -->
@@ -530,7 +528,7 @@
       </button>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-secondary" id="btn-fechar-ver-ponto">Fechar</button>
+      <button class="btn btn-secondary" id="btn-fechar-ver-ponto" hidden>Fechar</button>
       <button class="btn btn-secondary" id="btn-editar-ponto-modal">Editar</button>
       <button class="btn btn-danger" id="btn-deletar-ponto-modal">Excluir</button>
     </div>

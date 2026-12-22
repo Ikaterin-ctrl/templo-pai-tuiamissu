@@ -282,7 +282,7 @@ function aplicarTema(tema) {
   document.querySelectorAll(".theme-toggle-btn").forEach(b => {
     const t = escuro ? "Mudar para o modo dia" : "Mudar para o modo noite";
     b.setAttribute("aria-label", t); b.title = t;
-    if (b.id === "theme-toggle-desktop") { let tx = b.querySelector(".tema-texto"); if (!tx) { tx = document.createElement("span"); tx.className = "tema-texto"; tx.style.marginLeft = ".4rem"; b.appendChild(tx); } tx.textContent = escuro ? "Modo dia" : "Modo noite"; }
+    if (b.id === "theme-toggle-desktop") { let tx = b.querySelector(".tema-texto"); if (!tx) { tx = document.createElement("span"); tx.className = "tema-texto"; tx.style.marginLeft = ".4rem"; b.appendChild(tx); } tx.textContent = ""; }
   });
 }
 initTema();
@@ -1204,10 +1204,13 @@ function renderDatas() {
             <span>${[d.orixa, d.santo, d.tipo].filter(Boolean).join(" · ")}</span>
             ${d.desc ? `<p style="font-size:0.875rem;color:var(--muted);margin-top:.2rem;">${d.desc}</p>` : ""}
           </div>
-          ${_isAdmin ? `<div class="data-actions data-acoes-claras">
-            <button class="btn btn-secondary" data-edit-dt="${d.id}">Editar</button>
-            <button class="btn btn-secondary btn-apagar" data-del-dt="${d.id}">Apagar</button>
-          </div>` : ""}
+          ${_isAdmin ? `<details class="data-menu">
+            <summary aria-label="Mais opções de ${escHtml(d.nome || "")}">⋯</summary>
+            <div class="data-menu-lista">
+              <button type="button" data-edit-dt="${d.id}">Editar</button>
+              <button type="button" class="apagar" data-del-dt="${d.id}">Apagar</button>
+            </div>
+          </details>` : ""}
         </div>
       `).join("")}
     </div>
@@ -1218,11 +1221,11 @@ function renderDatas() {
 
 document.getElementById("btn-limpar-datas")?.addEventListener("click", async () => {
   const n = _datas.length; if (!n) return;
-  if (!confirm(`Apagar as ${n} datas sagradas? Elas somem do app para todos e não dá para desfazer. Depois você cadastra as suas em "+ Nova Data".`)) return;
-  if (!confirm("Tem certeza? Esta é a última confirmação.")) return;
+  const r = prompt(`Isto apaga as ${n} datas sagradas para todos e não dá para desfazer.\nPara confirmar, digite APAGAR:`);
+  if ((r || "").trim().toUpperCase() !== "APAGAR") return;
   const b = document.getElementById("btn-limpar-datas"); b.disabled = true; b.textContent = "Apagando...";
   try { for (const d of [..._datas]) await deleteDoc(doc(db, "datasagradas", d.id)); } catch (e) { alert("Parou no meio: " + (e.code || e.message) + ". Toque de novo para continuar."); }
-  b.disabled = false; b.textContent = "Apagar todas as datas";
+  b.disabled = false; b.textContent = "Apagar todas as datas…";
   await loadDatas();
 });
 document.getElementById("btn-nova-data").addEventListener("click", () => {

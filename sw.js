@@ -1,4 +1,4 @@
-const CACHE_NAME = 'terreiro-v73';
+const CACHE_NAME = 'terreiro-v74';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

@@ -1168,6 +1168,7 @@ document.getElementById("btn-deletar-orixa-detalhe").addEventListener("click", a
 // ══════════════════════════════════════════════════
 // DATAS SAGRADAS
 // ══════════════════════════════════════════════════
+const DATAS_VISIVEL = false;   // mude para true quando as datas sagradas estiverem conferidas
 let _datas = [];
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 
@@ -1175,7 +1176,9 @@ async function loadDatas() {
   const snap = await getDocs(query(collection(db, "datasagradas"), orderBy("criadoEm", "desc")));
   _datas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   _datas.forEach(x => { if (/^Ano Novo de Umbanda/i.test(x.nome || "")) x.nome = "Ano Novo"; });   // nome mostrado: só "Ano Novo"
-  secaoVazia("datas", !_datas.length);
+  if (!DATAS_VISIVEL) _datas = [];   // escondidas por enquanto: os dados continuam guardados
+  document.querySelectorAll('.nav-item[data-page="datas"], .bottom-mais-item[data-bpage="datas"]').forEach(el => { el.hidden = !DATAS_VISIVEL; });
+  if (DATAS_VISIVEL) secaoVazia("datas", !_datas.length);
   const bl = document.getElementById("btn-limpar-datas"); if (bl) bl.hidden = !(_isAdmin && _datas.length);
   renderDatas();
   atualizarAgenda();
